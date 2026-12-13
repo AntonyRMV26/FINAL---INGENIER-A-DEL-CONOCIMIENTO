@@ -1,1 +1,23 @@
 cls/
+
+# Datos, pesos y resultados locales de los cuatro módulos
+/modulos/*/datos/
+/modulos/*/artefactos/
+/modulos/*/checkpoints/
+*.onnx
+*.safetensors
+*.keras
+*.h5
+*.pt
+*.pth
+*.joblib
+*.pkl
+mlruns/
+mlartifacts/
+mlflow.db
+.ipynb_checkpoints/
+__pycache__/
+.venv/
+.env
+
+ctx/
