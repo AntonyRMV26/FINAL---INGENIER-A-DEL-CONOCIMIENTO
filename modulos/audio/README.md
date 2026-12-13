@@ -13,4 +13,4 @@ Entrada propuesta de audio normalizado a WAV mono de 16 kHz. Documentar quién c
 
 Comparar Whisper Tiny y Base multilingües ejecutados localmente. Evaluar adaptación si el corpus lo permite. Medir WER, CER, preservación de lugares, cantidades y negaciones, latencia y cambio de F1 del NLP respecto a una transcripción manual.
 
-Incluir modelo o revisión exacta, procesador, tokenizador, idioma, parámetros de decodificación, adaptadores si existen y dependencias de audio. Seguir el [contrato de entrega compartido](../../CONTEXTO_1.md).
+Incluir modelo o revisión exacta, procesador, tokenizador, idioma, parámetros de decodificación, adaptadores si existen y dependencias de audio. Seguir el [contrato de entrega compartido](../../docs/SIRA_Arquitectura_Maestra_v1.0.pdf#page=15).

@@ -14,4 +14,4 @@ Entrada propuesta de texto en español. Salida con necesidades multietiqueta, ur
 
 Comparar TF-IDF y regresión logística con BERT ajustado. Separar eventos y mensajes repetidos entre particiones. Reportar F1 macro, resultados por categoría y pérdida de rendimiento al usar las transcripciones de Bill.
 
-Incluir tokenizer, configuración, mapeo ordenado de etiquetas, preprocesamiento y umbrales seleccionados en validación. Seguir el [contrato de entrega compartido](../../CONTEXTO_1.md).
+Incluir tokenizer, configuración, mapeo ordenado de etiquetas, preprocesamiento y umbrales seleccionados en validación. Seguir el [contrato de entrega compartido](../../docs/SIRA_Arquitectura_Maestra_v1.0.pdf#page=15).
