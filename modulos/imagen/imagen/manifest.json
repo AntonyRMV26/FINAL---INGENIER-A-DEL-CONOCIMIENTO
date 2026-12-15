@@ -1,0 +1,16 @@
+{
+  "contrato": "1.0",
+  "modulo": "imagen",
+  "version": "1.0.0",
+  "modelo_base": "<backbone y version de keras>",
+  "formato": "onnx",
+  "datos_version": "<lo genera el notebook>",
+  "git_entrenamiento": "<commit del entrenamiento>",
+  "mlflow_run_id": "<id real>",
+  "paquete": {"nombre": "imagen-v1.0.0.zip", "url": "<URL permanente del adjunto en Releases>", "sha256": "<64 hex>"},
+  "archivos": ["config.json", "etiquetas.json", "modelo.onnx", "umbrales.json"],
+  "entrada": "imagen/1.0",
+  "salida": "imagen/1.0",
+  "python": "3.12",
+  "dispositivo": "cpu"
+}

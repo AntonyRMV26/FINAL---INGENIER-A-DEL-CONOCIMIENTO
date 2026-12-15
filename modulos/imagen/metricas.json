@@ -1,0 +1,14 @@
+{
+  "modulo": "imagen",
+  "version": "1.0.0",
+  "run_id": "<mismo id que mlflow_run_id>",
+  "datos_version": "<misma revision del manifiesto>",
+  "semilla": 42,
+  "seleccion": {"metrica": "f1_macro", "sentido": "max", "particion": "validacion", "candidato": null},
+  "validacion": {"n": null, "f1_macro": null},
+  "prueba": {"n": null, "f1_macro": null, "recall_severo": null,
+             "soporte": {"POCO_O_NULO": null, "LEVE": null, "SEVERO": null}},
+  "rendimiento": {"equipo": "<CPU y RAM>", "runtime": "<nombre y version>", "n": null,
+                  "calentamiento": null, "unidad": "ms", "p50": null, "p95": null, "pico_mib": null},
+  "limitaciones": []
+}
