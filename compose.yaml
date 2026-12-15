@@ -1,0 +1,52 @@
+name: sira
+x-base: &base
+  restart: unless-stopped
+  environment:
+    PGHOST: db
+    PGPORT: 5432
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?configura .env}
+    SIRA_SECRET: ${SIRA_SECRET:?configura .env}
+    SIRA_CLAVE: ${SIRA_CLAVE:?configura .env}
+  depends_on:
+    db:
+      condition: service_healthy
+
+services:
+  db:
+    image: postgis/postgis:17-3.6
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: sira
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_ADMIN_PASSWORD:?configura .env}
+      APP_PASSWORD: ${POSTGRES_PASSWORD:?configura .env}
+    volumes:
+      - datos:/var/lib/postgresql/data
+      - ./infra/rol.sh:/docker-entrypoint-initdb.d/30-rol.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d sira"]
+      interval: 4s
+      timeout: 3s
+      retries: 30
+  api:
+    <<: *base
+    build:
+      context: .
+      target: api
+    ports:
+      - "127.0.0.1:${SIRA_PUERTO:-8000}:8000"
+    volumes:
+      - archivos:/app/.sira
+  worker:
+    <<: *base
+    build:
+      context: .
+      target: worker
+    volumes:
+      - archivos:/app/.sira
+      - ./modulos/texto/artefactos:/app/modulos/texto/artefactos:ro
+      - ./modulos/imagen/artefactos:/app/modulos/imagen/artefactos:ro
+      - ./modulos/serie_temporal/artefactos:/app/modulos/serie_temporal/artefactos:ro
+volumes:
+  datos:
+  archivos:

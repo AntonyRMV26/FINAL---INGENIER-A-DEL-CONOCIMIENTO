@@ -1,0 +1,8 @@
+services:
+  enlace:
+    image: cloudflare/cloudflared:2026.12.0
+    command: ["tunnel","--no-autoupdate","--url","http://api:8000"]
+    restart: "no"
+    cap_drop: ["ALL"]
+    read_only: true
+    security_opt: ["no-new-privileges:true"]

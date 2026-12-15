@@ -24,3 +24,11 @@ __pycache__/
 
 ctx/
 docs/
+web/node_modules/
+web/dist/
+.sira/
+.pytest_cache/
+*.tsbuildinfo
+/entrega/
+/.vscode/
+.ruff_cache/

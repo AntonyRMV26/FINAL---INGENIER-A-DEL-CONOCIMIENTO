@@ -1,0 +1,183 @@
+"""Un proceso de CPU por instalación. Cola persistente con recuperación tras interrupción."""
+
+import json
+import logging
+import time
+from datetime import datetime
+from importlib import import_module
+
+from .core import CORTE, MEDIA, MOD, NOMBRES, Jsonb, db, guardar, preparar
+from .reglas import calcular
+
+log = logging.getLogger("sira")
+VERSIONES = {"audio": "PENDIENTE"}
+CARGADOS = {}
+
+
+def cargar():
+    for nombre in ["texto", "imagen", "serie_temporal"]:
+        try:
+            ruta = MOD / nombre
+            modulo = import_module("modulos." + nombre + ".inferencia")
+            manifest = json.loads((ruta / "manifest.json").read_text("utf8"))
+            CARGADOS[nombre] = (modulo, modulo.cargar_modelo(ruta / "artefactos"))
+            VERSIONES[nombre] = manifest["version"]
+        except Exception:
+            log.exception("Error al cargar %s", nombre)
+            VERSIONES[nombre] = "ERROR"
+
+
+def ejecutar(nombre, datos):
+    if datos is None:
+        return {"estado": "SIN_DATOS", "avisos": ["SIN_ENTRADA"]}
+    try:
+        modulo, modelo = CARGADOS[nombre]
+        return modulo.predecir(modelo, datos)
+    except Exception:
+        log.exception("Error en %s", nombre)
+        return {"estado": "ERROR", "avisos": ["MODELO_NO_DISPONIBLE"]}
+
+
+def analizar(r, clima):
+    m = r["meta"]
+    uid = str(r["id"])
+    t = ejecutar(
+        "texto",
+        {"entrada_id": uid, "texto": m["texto"], "origen": "ESCRITO", "idioma": "es"}
+        if m.get("texto")
+        else None,
+    )
+    i = ejecutar(
+        "imagen",
+        {"entrada_id": uid, "ruta": str(MEDIA / r["foto"])} if r["foto"] else None,
+    )
+    lat, lon = m.get("lat"), m.get("lon")
+    cubre = lat is not None and abs(lat + 12) <= 0.125 and abs(lon + 75.25) <= 0.125
+    lluvia = (
+        clima
+        if cubre
+        else {
+            "estado": "SIN_DATOS",
+            "avisos": ["FUERA_COBERTURA" if lat is not None else "SIN_PUNTO"],
+        }
+    )
+    texto = t.get("resultado") or {}
+    codigos = dict.fromkeys(
+        n["codigo"]
+        for n in texto.get("necesidades", [])
+        if n["intencion"] == "SOLICITA"
+    )
+    necesidades = [
+        {"codigo": k, "nombre": NOMBRES[k], "estado": "DETECTADA", "atendido": 0}
+        for k in codigos
+    ]
+    tareas = []
+
+    def tarea(regla, descripcion):
+        tareas.append({"regla": regla, "descripcion": descripcion, "resuelta": False})
+
+    if texto.get("peligro_mencionado"):
+        tarea("R01", "Revisar de inmediato la mención de peligro")
+    if (
+        i["estado"] == "OK"
+        and i["resultado"]["severidad"] == "SEVERO"
+        and "SHELTER" in codigos
+    ):
+        tarea("R02", "Verificar el daño y la solicitud de alojamiento")
+    if lat is None:
+        tarea("R06", "Confirmar la ubicación del reporte")
+    enviados = (
+        ([t] if m.get("texto") else [])
+        + ([i] if r["foto"] else [])
+        + ([lluvia] if cubre else [])
+    )
+    if any(d["estado"] != "OK" for d in enviados) or lat is not None and not cubre:
+        tarea("R09", "Revisar evidencia incompleta o fuera de cobertura")
+    tarea("REVISIÓN", "Contrastar el reporte con la fuente")
+    validos = sum(d["estado"] in ("OK", "REVISAR") for d in enviados)
+    estado = (
+        "LISTO" if validos == len(enviados) else ("PARCIAL" if validos else "FALLIDO")
+    )
+    f = {
+        "id": uid,
+        "numero": r["numero"],
+        "estado": estado,
+        "situacion": "PROPUESTO",
+        "meta": m,
+        "foto": bool(r["foto"]),
+        "recibido": r["recibido"].isoformat(),
+        "modelos": {
+            "texto": t,
+            "imagen": i,
+            "serie_temporal": lluvia,
+            "audio": {"estado": "PENDIENTE"},
+        },
+        "versiones": VERSIONES,
+        "necesidades": necesidades,
+        "tareas": tareas,
+        "espera_h": 0,
+        "corte": CORTE,
+        "atenciones": [],
+    }
+    if m.get("ejemplo"):
+        f["espera_h"] = max(
+            0,
+            (
+                datetime.fromisoformat(CORTE) - datetime.fromisoformat(m["hora"])
+            ).total_seconds()
+            / 3600,
+        )
+    calcular(f)
+    return f
+
+
+def tomar():
+    with db() as c:
+        return c.execute("""UPDATE reportes SET estado='PROCESANDO',inicio=now(),intentos=intentos+1
+             WHERE id=(SELECT id FROM reportes WHERE estado='RECIBIDO' OR
+             (estado='PROCESANDO' AND inicio<now()-interval '3 minutes')
+             ORDER BY recibido FOR UPDATE SKIP LOCKED LIMIT 1) RETURNING *""").fetchone()
+
+
+def main():
+    preparar()
+    cargar()
+    ventana = json.loads(
+        (MOD / "serie_temporal/ejemplos/entrada.json").read_text("utf8")
+    )
+    assert ventana["corte"] == CORTE
+    clima = ejecutar("serie_temporal", ventana)
+    latido = 0
+    while True:
+        if time.monotonic() >= latido:
+            with db() as c:
+                c.execute(
+                    """INSERT INTO servicio VALUES ('worker',%s,now())
+                         ON CONFLICT(nombre) DO UPDATE SET detalle=excluded.detalle,latido=now()""",
+                    (Jsonb({"versiones": VERSIONES, "clima": clima}),),
+                )
+            latido = time.monotonic() + 10
+        r = tomar()
+        if not r:
+            time.sleep(1)
+            continue
+        try:
+            f = analizar(r, clima)
+            with db() as c:
+                actual = c.execute(
+                    "SELECT * FROM reportes WHERE id=%s FOR UPDATE", (r["id"],)
+                ).fetchone()
+                if actual["inicio"] == r["inicio"]:
+                    guardar(c, r, f, "SIRA", "Análisis inicial con reglas r1")
+        except Exception:
+            log.exception("Error en reporte %s", r["id"])
+            with db() as c:
+                c.execute(
+                    """UPDATE reportes SET estado=CASE WHEN intentos<3 THEN 'RECIBIDO' ELSE 'FALLIDO' END
+                             WHERE id=%s AND inicio=%s""",
+                    (r["id"], r["inicio"]),
+                )
+
+
+if __name__ == "__main__":
+    main()

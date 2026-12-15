@@ -1,0 +1,224 @@
+{
+  "concurrencia": 4,
+  "n": 20,
+  "mediana_ms": 1086.0,
+  "p95_ms": 1188.0,
+  "detalle": [
+    {
+      "caso": "G1-I01",
+      "estado": "Parcial sin audio",
+      "recepcion_ms": 47.0,
+      "fin_ms": 734.0,
+      "banda": "PV",
+      "texto": "OK",
+      "imagen": "OK",
+      "lluvia": "OK"
+    },
+    {
+      "caso": "G1-I02",
+      "estado": "Parcial sin audio",
+      "recepcion_ms": 47.0,
+      "fin_ms": 734.0,
+      "banda": "PV",
+      "texto": "OK",
+      "imagen": "OK",
+      "lluvia": "OK"
+    },
+    {
+      "caso": "G1-I03",
+      "estado": "Parcial sin audio",
+      "recepcion_ms": 47.0,
+      "fin_ms": 578.0,
+      "banda": "P1",
+      "texto": "REVISAR",
+      "imagen": "OK",
+      "lluvia": "OK"
+    },
+    {
+      "caso": "G1-I04",
+      "estado": "Parcial sin audio",
+      "recepcion_ms": 47.0,
+      "fin_ms": 562.0,
+      "banda": "PV",
+      "texto": "OK",
+      "imagen": "OK",
+      "lluvia": "OK"
+    },
+    {
+      "caso": "G2-I01",
+      "estado": "Control ejecutado",
+      "recepcion_ms": 32.0,
+      "fin_ms": 250.0,
+      "banda": "PV",
+      "texto": "OK",
+      "imagen": "SIN_DATOS",
+      "lluvia": "OK"
+    },
+    {
+      "caso": "G2-I02",
+      "estado": "Control ejecutado",
+      "recepcion_ms": 16.0,
+      "fin_ms": 234.0,
+      "banda": "PV",
+      "texto": "OK",
+      "imagen": "SIN_DATOS",
+      "lluvia": "OK"
+    },
+    {
+      "caso": "G2-I03",
+      "estado": "Control ejecutado",
+      "recepcion_ms": 16.0,
+      "fin_ms": 1188.0,
+      "banda": "PV",
+      "texto": "OK",
+      "imagen": "SIN_DATOS",
+      "lluvia": "OK"
+    },
+    {
+      "caso": "G2-I04",
+      "estado": "Control ejecutado",
+      "recepcion_ms": 16.0,
+      "fin_ms": 1188.0,
+      "banda": "PV",
+      "texto": "OK",
+      "imagen": "SIN_DATOS",
+      "lluvia": "OK"
+    },
+    {
+      "caso": "G3-I01",
+      "estado": "Control ejecutado",
+      "recepcion_ms": 16.0,
+      "fin_ms": 1157.0,
+      "banda": "PV",
+      "texto": "OK",
+      "imagen": "SIN_DATOS",
+      "lluvia": "SIN_DATOS"
+    },
+    {
+      "caso": "G3-I02",
+      "estado": "Control ejecutado",
+      "recepcion_ms": 16.0,
+      "fin_ms": 1172.0,
+      "banda": "PV",
+      "texto": "OK",
+      "imagen": "SIN_DATOS",
+      "lluvia": "OK"
+    },
+    {
+      "caso": "G3-I03",
+      "estado": "Control ejecutado",
+      "recepcion_ms": 15.0,
+      "fin_ms": 1172.0,
+      "banda": "PV",
+      "texto": "OK",
+      "imagen": "SIN_DATOS",
+      "lluvia": "SIN_DATOS"
+    },
+    {
+      "caso": "G3-I04",
+      "estado": "Control ejecutado",
+      "recepcion_ms": 15.0,
+      "fin_ms": 1172.0,
+      "banda": "PV",
+      "texto": "OK",
+      "imagen": "SIN_DATOS",
+      "lluvia": "OK"
+    },
+    {
+      "caso": "G4-I01",
+      "estado": "Control ejecutado",
+      "recepcion_ms": 15.0,
+      "fin_ms": 1172.0,
+      "banda": "PV",
+      "texto": "OK",
+      "imagen": "SIN_DATOS",
+      "lluvia": "OK"
+    },
+    {
+      "caso": "G4-I02",
+      "estado": "Control ejecutado",
+      "recepcion_ms": 16.0,
+      "fin_ms": 1313.0,
+      "banda": "PV",
+      "texto": "OK",
+      "imagen": "SIN_DATOS",
+      "lluvia": "OK"
+    },
+    {
+      "caso": "G4-I03",
+      "estado": "Control ejecutado",
+      "recepcion_ms": 15.0,
+      "fin_ms": 218.0,
+      "banda": "PV",
+      "texto": "OK",
+      "imagen": "SIN_DATOS",
+      "lluvia": "OK"
+    },
+    {
+      "caso": "G4-I04",
+      "estado": "Control ejecutado",
+      "recepcion_ms": 31.0,
+      "fin_ms": 218.0,
+      "banda": "PV",
+      "texto": "OK",
+      "imagen": "SIN_DATOS",
+      "lluvia": "OK"
+    },
+    {
+      "caso": "G5-I01",
+      "estado": "Pendiente de voz"
+    },
+    {
+      "caso": "G5-I02",
+      "estado": "Pendiente de voz"
+    },
+    {
+      "caso": "G5-I03",
+      "estado": "Pendiente de voz"
+    },
+    {
+      "caso": "G5-I04",
+      "estado": "Pendiente de voz"
+    },
+    {
+      "caso": "G6-I01",
+      "estado": "Control ejecutado",
+      "recepcion_ms": 16.0,
+      "fin_ms": 1187.0,
+      "banda": "PV",
+      "texto": "OK",
+      "imagen": "SIN_DATOS",
+      "lluvia": "OK"
+    },
+    {
+      "caso": "G6-I02",
+      "estado": "Control ejecutado",
+      "recepcion_ms": 15.0,
+      "fin_ms": 1015.0,
+      "banda": "PV",
+      "texto": "OK",
+      "imagen": "SIN_DATOS",
+      "lluvia": "OK"
+    },
+    {
+      "caso": "G6-I03",
+      "estado": "Control ejecutado",
+      "recepcion_ms": 15.0,
+      "fin_ms": 1015.0,
+      "banda": "PV",
+      "texto": "OK",
+      "imagen": "SIN_DATOS",
+      "lluvia": "SIN_DATOS"
+    },
+    {
+      "caso": "G6-I04",
+      "estado": "Control ejecutado",
+      "recepcion_ms": 16.0,
+      "fin_ms": 1157.0,
+      "banda": "PV",
+      "texto": "OK",
+      "imagen": "SIN_DATOS",
+      "lluvia": "SIN_DATOS"
+    }
+  ]
+}

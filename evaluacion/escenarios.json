@@ -1,0 +1,242 @@
+[
+  {
+    "caso": "G1-I01",
+    "grupo": 1,
+    "lote": "A",
+    "texto": "Falta alojamiento para tres familias.",
+    "lat": -12.04,
+    "lon": -75.22,
+    "foto": true,
+    "audio_pendiente": true
+  },
+  {
+    "caso": "G1-I02",
+    "grupo": 1,
+    "lote": "B",
+    "texto": "Necesitamos agua y alimentos.",
+    "lat": -12.08,
+    "lon": -75.2,
+    "foto": true,
+    "audio_pendiente": true
+  },
+  {
+    "caso": "G1-I03",
+    "grupo": 1,
+    "lote": "A",
+    "texto": "Hay personas atrapadas. Necesitamos rescate.",
+    "lat": -12.065,
+    "lon": -75.21,
+    "foto": true,
+    "audio_pendiente": true
+  },
+  {
+    "caso": "G1-I04",
+    "grupo": 1,
+    "lote": "B",
+    "texto": "No falta agua, falta abrigo.",
+    "lat": -12.07,
+    "lon": -75.17,
+    "foto": true,
+    "audio_pendiente": true
+  },
+  {
+    "caso": "G2-I01",
+    "grupo": 2,
+    "lote": "A",
+    "texto": "Se inundó la calle. Necesitamos agua.",
+    "lat": -12.04,
+    "lon": -75.22,
+    "foto": false,
+    "audio_pendiente": false
+  },
+  {
+    "caso": "G2-I02",
+    "grupo": 2,
+    "lote": "B",
+    "texto": "Faltan alimentos para la familia.",
+    "lat": -12.08,
+    "lon": -75.2,
+    "foto": false,
+    "audio_pendiente": false
+  },
+  {
+    "caso": "G2-I03",
+    "grupo": 2,
+    "lote": "A",
+    "texto": "Necesitamos ropa y abrigo.",
+    "lat": -12.065,
+    "lon": -75.21,
+    "foto": false,
+    "audio_pendiente": false
+  },
+  {
+    "caso": "G2-I04",
+    "grupo": 2,
+    "lote": "B",
+    "texto": "Estamos sin alojamiento.",
+    "lat": -12.07,
+    "lon": -75.17,
+    "foto": false,
+    "audio_pendiente": false
+  },
+  {
+    "caso": "G3-I01",
+    "grupo": 3,
+    "lote": "A",
+    "texto": "Ofrecemos agua.",
+    "lat": null,
+    "lon": null,
+    "foto": false,
+    "audio_pendiente": false
+  },
+  {
+    "caso": "G3-I02",
+    "grupo": 3,
+    "lote": "B",
+    "texto": "No necesitamos alimentos.",
+    "lat": -12.08,
+    "lon": -75.2,
+    "foto": false,
+    "audio_pendiente": false
+  },
+  {
+    "caso": "G3-I03",
+    "grupo": 3,
+    "lote": "A",
+    "texto": "Faltan medicinas.",
+    "lat": null,
+    "lon": null,
+    "foto": false,
+    "audio_pendiente": false
+  },
+  {
+    "caso": "G3-I04",
+    "grupo": 3,
+    "lote": "B",
+    "texto": "Ya recibimos agua. Falta alojamiento.",
+    "lat": -12.07,
+    "lon": -75.17,
+    "foto": false,
+    "audio_pendiente": false
+  },
+  {
+    "caso": "G4-I01",
+    "grupo": 4,
+    "lote": "A",
+    "texto": "Necesitamos alimentos.",
+    "lat": -12.04,
+    "lon": -75.22,
+    "foto": false,
+    "audio_pendiente": false
+  },
+  {
+    "caso": "G4-I02",
+    "grupo": 4,
+    "lote": "B",
+    "texto": "Necesitamos alimentos para diez familias.",
+    "lat": -12.08,
+    "lon": -75.2,
+    "foto": false,
+    "audio_pendiente": false
+  },
+  {
+    "caso": "G4-I03",
+    "grupo": 4,
+    "lote": "A",
+    "texto": "Faltan kits de alimentos.",
+    "lat": -12.065,
+    "lon": -75.21,
+    "foto": false,
+    "audio_pendiente": false
+  },
+  {
+    "caso": "G4-I04",
+    "grupo": 4,
+    "lote": "B",
+    "texto": "Faltan alimentos.",
+    "lat": -12.07,
+    "lon": -75.17,
+    "foto": false,
+    "audio_pendiente": false
+  },
+  {
+    "caso": "G5-I01",
+    "grupo": 5,
+    "lote": "A",
+    "texto": "No faltan dos kits, faltan doce.",
+    "lat": -12.04,
+    "lon": -75.22,
+    "foto": false,
+    "audio_pendiente": true
+  },
+  {
+    "caso": "G5-I02",
+    "grupo": 5,
+    "lote": "B",
+    "texto": "No necesitamos agua.",
+    "lat": -12.08,
+    "lon": -75.2,
+    "foto": false,
+    "audio_pendiente": true
+  },
+  {
+    "caso": "G5-I03",
+    "grupo": 5,
+    "lote": "A",
+    "texto": "Ya recibimos veinte mantas.",
+    "lat": -12.065,
+    "lon": -75.21,
+    "foto": false,
+    "audio_pendiente": true
+  },
+  {
+    "caso": "G5-I04",
+    "grupo": 5,
+    "lote": "B",
+    "texto": "Nos faltan cinco botellas.",
+    "lat": -12.07,
+    "lon": -75.17,
+    "foto": false,
+    "audio_pendiente": true
+  },
+  {
+    "caso": "G6-I01",
+    "grupo": 6,
+    "lote": "A",
+    "texto": "Necesitamos abrigo en El Tambo.",
+    "lat": -12.04,
+    "lon": -75.22,
+    "foto": false,
+    "audio_pendiente": false
+  },
+  {
+    "caso": "G6-I02",
+    "grupo": 6,
+    "lote": "B",
+    "texto": "Faltan alimentos en Chilca.",
+    "lat": -12.08,
+    "lon": -75.2,
+    "foto": false,
+    "audio_pendiente": false
+  },
+  {
+    "caso": "G6-I03",
+    "grupo": 6,
+    "lote": "A",
+    "texto": "Necesitamos agua en otra provincia.",
+    "lat": -12.5,
+    "lon": -75.21,
+    "foto": false,
+    "audio_pendiente": false
+  },
+  {
+    "caso": "G6-I04",
+    "grupo": 6,
+    "lote": "B",
+    "texto": "Necesitamos atención médica fuera de la zona.",
+    "lat": -12.5,
+    "lon": -75.17,
+    "foto": false,
+    "audio_pendiente": false
+  }
+]
