@@ -1,0 +1,28 @@
+{
+ "contrato": "1.0",
+ "modulo": "texto",
+ "version": "1.0.0",
+ "entrada_id": "E-14-t1",
+ "estado": "OK",
+ "resultado": {
+  "necesidades": [
+   {
+    "codigo": "FOOD",
+    "intencion": "RECIBIDA",
+    "fragmento": "ya llegó la comida",
+    "score": 0.993
+   },
+   {
+    "codigo": "SHELTER",
+    "intencion": "SOLICITA",
+    "fragmento": "seguimos sin techo",
+    "score": 0.9959
+   }
+  ],
+  "urgencia": "MEDIA",
+  "metodo_urgencia": "reglas",
+  "metodo_intencion": "reglas",
+  "peligro_mencionado": false
+ },
+ "avisos": []
+}

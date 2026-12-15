@@ -1,0 +1,88 @@
+{
+ "modulo": "texto",
+ "version": "1.0.0",
+ "run_id": "c34f0b026f744d398c07a6bfc487d28f",
+ "datos_version": "3297722f73ebcfd1",
+ "semilla": 42,
+ "modo_corto": false,
+ "seleccion": {
+  "metrica": "f1_macro",
+  "sentido": "max",
+  "particion": "validacion",
+  "candidato": "T2",
+  "ganador_validacion": "T2 BETO ajustado"
+ },
+ "validacion": {
+  "n": 1804,
+  "f1_macro": 0.7746850235022877,
+  "f1_micro": 0.8605215281989085,
+  "comparacion": {
+   "T0 TF-IDF+LR": 0.7387,
+   "T1 BETO congelado": 0.5949,
+   "T2 BETO ajustado": 0.7747,
+   "T0b BOW · preproc curso": 0.7216,
+   "T0c TF-IDF · preproc curso": 0.7484,
+   "T0d BOW · preproc SIRA": 0.721,
+   "T0e TF-IDF · preproc SIRA": 0.7472,
+   "T0f Word2Vec (Skip-gram) promedio": 0.6347
+  }
+ },
+ "prueba": {
+  "humset_test": {
+   "n": 1381,
+   "f1_macro": 0.8624100357004431,
+   "f1_micro": 0.8670707070707071,
+   "soporte": {
+    "WATER": 165,
+    "FOOD": 253,
+    "SHELTER": 196,
+    "CLOTHING": 0,
+    "HEALTH": 600,
+    "RESCUE": 0,
+    "OTHER": 0
+   },
+   "no_evaluadas": [
+    "CLOTHING",
+    "RESCUE",
+    "OTHER"
+   ]
+  },
+  "local_test": {
+   "n": 61,
+   "f1_macro": 0.8380269670592251,
+   "f1_micro": 0.9690721649484536,
+   "soporte": {
+    "WATER": 17,
+    "FOOD": 18,
+    "SHELTER": 17,
+    "CLOTHING": 24,
+    "HEALTH": 8,
+    "RESCUE": 1,
+    "OTHER": 13
+   },
+   "no_evaluadas": []
+  }
+ },
+ "punta_a_punta_local": {
+  "precision_pares": 0.9696969696969697,
+  "recall_pares": 0.9795918367346939,
+  "f1_pares": 0.9746192893401016,
+  "urgencia_exacta": 1.0
+ },
+ "rendimiento": {
+  "equipo": "x86_64 · 12.7 GiB RAM",
+  "runtime": "onnxruntime 1.32.0",
+  "n": 30,
+  "calentamiento": 5,
+  "unidad": "ms",
+  "p50": 35.19479549981952,
+  "p95": 38.94444100005785,
+  "pico_mib": 5028.41796875
+ },
+ "limitaciones": [
+  "Corpus local = semilla simulada por plantillas si no se reemplazó por mensajes reales anotados.",
+  "HumSet son documentos humanitarios, no mensajes breves; CLOTHING, RESCUE y OTHER solo tienen soporte local.",
+  "Intención y urgencia son reglas; su desempeño solo es interpretable con anotación humana real.",
+  "No evaluado con transcripciones reales de Whisper (pendiente: transcripciones_bill.csv)."
+ ]
+}
