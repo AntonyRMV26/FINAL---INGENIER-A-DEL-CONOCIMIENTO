@@ -1,0 +1,27 @@
+{
+  "contrato": "1.0",
+  "modulo": "serie_temporal",
+  "version": "1.0.0",
+  "modelo_base": "GRU-48",
+  "formato": "onnx",
+  "datos_version": "7f977b9bfaa9629cacf90c9b3b981633139fcba899ee19cd415a2cc3bd836870",
+  "git_entrenamiento": "79e3f7a19859a5860713552fb271ef951b0576a8",
+  "mlflow_run_id": "055ca34bea7d43fa8888c1672fa8ba90",
+  "paquete": {
+    "nombre": "serie_temporal-v1.0.0.zip",
+    "url": "https://github.com/AntonyRMV26/FINAL---INGENIER-A-DEL-CONOCIMIENTO/releases/download/serie_temporal-v1.0.0/serie_temporal-v1.0.0.zip",
+    "sha256": "46027fd21be26b7b51c84a5418beead74cfaa1aa29793ccda5be5ed4d3a437ca"
+  },
+  "archivos": [
+    "modelo.onnx",
+    "escalador.json",
+    "config.json"
+  ],
+  "entrada": "serie_temporal/1.0",
+  "salida": "serie_temporal/1.0",
+  "python": "3.14",
+  "dispositivo": "cpu",
+  "ventana_h": 48,
+  "horizonte_h": 6,
+  "zona_id": "JUNIN_HYO_ERA5"
+}

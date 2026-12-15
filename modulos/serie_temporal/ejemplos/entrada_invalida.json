@@ -1,0 +1,26 @@
+{
+  "entrada_id": "M-1200",
+  "zona_id": "JUNIN_HYO_ERA5",
+  "corte": "2025-11-09T12:00:00-05:00",
+  "paso_min": 60,
+  "variables": [
+    "temp_c",
+    "hr_pct",
+    "presion_msl_hpa",
+    "precip_mm"
+  ],
+  "filas": [
+    [
+      16.5,
+      80.0,
+      1019.5,
+      0.7
+    ],
+    [
+      17.1,
+      75.0,
+      1018.6,
+      0.7
+    ]
+  ]
+}

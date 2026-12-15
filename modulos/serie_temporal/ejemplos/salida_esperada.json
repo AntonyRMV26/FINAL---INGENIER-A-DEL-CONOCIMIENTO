@@ -1,0 +1,16 @@
+{
+  "contrato": "1.0",
+  "modulo": "serie_temporal",
+  "version": "1.0.0",
+  "entrada_id": "M-1200",
+  "estado": "OK",
+  "resultado": {
+    "zona_id": "JUNIN_HYO_ERA5",
+    "corte": "2025-11-09T12:00:00-05:00",
+    "horizonte_h": 6,
+    "acumulado_mm": 3.940078020095825,
+    "fuente": "ERA5",
+    "modo": "HISTORICO"
+  },
+  "avisos": []
+}
