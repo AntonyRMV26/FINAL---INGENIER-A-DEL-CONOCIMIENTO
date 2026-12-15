@@ -1,6 +1,13 @@
 # Imagen · Jhordan · Checkpoint 1
 
+[![Abrir en Google Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/AntonyRMV26/FINAL---INGENIER-A-DEL-CONOCIMIENTO/blob/main/modulos/imagen/Entrenamiento_Im%C3%A1genes.ipynb)
+
 Estimar la severidad del daño visible en fotografías terrestres posteriores a un desastre. Esta evidencia orienta la revisión de un incidente. La habitabilidad de una vivienda requiere verificación humana.
+
+## Ejecutar en Colab
+
+1. Abre el notebook con el botón de arriba y selecciona una GPU en **Entorno de ejecución → Cambiar tipo de entorno de ejecución**.
+2. Para una primera prueba, cambia `MODO = "COMPLETO"` a `MODO = "CORTO"` en la sección **02 · Entorno** y elige **Ejecutar todo**. El modo corto reduce el número de imágenes procesadas y las épocas. La descarga inicial de MEDIC sigue siendo de unos 11 GB.
 
 ## Datos candidatos
 
