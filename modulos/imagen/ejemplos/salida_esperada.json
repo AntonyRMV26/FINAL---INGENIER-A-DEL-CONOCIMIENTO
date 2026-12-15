@@ -1,0 +1,17 @@
+{
+  "contrato": "1.0",
+  "modulo": "imagen",
+  "version": "1.0.0",
+  "entrada_id": "E-13",
+  "estado": "OK",
+  "resultado": {
+    "severidad": "POCO_O_NULO",
+    "scores": {
+      "POCO_O_NULO": 0.9824488162994385,
+      "LEVE": 0.009112785570323467,
+      "SEVERO": 0.008438391610980034
+    },
+    "calidad": "APTA"
+  },
+  "avisos": []
+}

@@ -1,4 +1,4 @@
 # Inferencia en CPU (Python 3.12). Sin TensorFlow.
-numpy==2.5.4
-pillow==13.0.0.post1
-onnxruntime==1.31.0
+numpy==2.5.5
+pillow==13.0.0
+onnxruntime==1.32.0

@@ -2,13 +2,21 @@
   "contrato": "1.0",
   "modulo": "imagen",
   "version": "1.0.0",
-  "modelo_base": "<backbone y version de keras>",
+  "modelo_base": "keras.applications.EfficientNetB0 weights=imagenet (keras 3.15.1)",
   "formato": "onnx",
-  "datos_version": "<lo genera el notebook>",
-  "git_entrenamiento": "<commit del entrenamiento>",
-  "mlflow_run_id": "<id real>",
-  "paquete": {"nombre": "imagen-v1.0.0.zip", "url": "<URL permanente del adjunto en Releases>", "sha256": "<64 hex>"},
-  "archivos": ["config.json", "etiquetas.json", "modelo.onnx", "umbrales.json"],
+  "datos_version": "hf:QCRI/MEDIC@bc2e6f3c99f511ce89055cad5a661c69e43ec6de",
+  "git_entrenamiento": "0d4c9a191876d43c543e5736b2878fba418b8c1f",
+  "mlflow_run_id": "3c00babfcfd44630bfb64c35b49a3a5b",
+  "archivos": [
+    "modelo.onnx",
+    "config.json",
+    "etiquetas.json"
+  ],
+  "paquete": {
+    "nombre": "imagen-v1.0.0.zip",
+    "url": "https://github.com/AntonyRMV26/FINAL---INGENIER-A-DEL-CONOCIMIENTO/releases/download/imagen-v1.0.0/imagen-v1.0.0.zip",
+    "sha256": "87917862d741c039ddbab9cc06f7404bef4981afbfcbd893474d4490ad574022"
+  },
   "entrada": "imagen/1.0",
   "salida": "imagen/1.0",
   "python": "3.12",

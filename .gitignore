@@ -4,6 +4,8 @@ cls/
 /modulos/*/datos/
 /modulos/*/artefactos/
 /modulos/*/checkpoints/
+/modulos/imagen/productos_entrenamiento/
+/modulos/imagen/imagen-v*.zip
 *.onnx
 *.safetensors
 *.keras

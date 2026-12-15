@@ -54,7 +54,22 @@ def cargar_modelo(ruta_artefactos: Path) -> dict:
 
     ruta = Path(ruta_artefactos)
     leer = lambda nombre: json.loads((ruta / nombre).read_text(encoding="utf-8"))
-    config, etiquetas, umbrales = leer("config.json"), leer("etiquetas.json"), leer("umbrales.json")
+    config, etiquetas = leer("config.json"), leer("etiquetas.json")
+    # La ejecución de Colab guardó la decisión y el preprocesamiento en config.json.
+    if "preprocesamiento" in config:
+        visual = config["preprocesamiento"]
+        decision = config["decision"]
+        etiquetas = etiquetas["clases"]
+        if visual["tamano"] != [TAMANO, TAMANO] or visual["layout"] != "NHWC":
+            raise ValueError("Formato de entrada incompatible")
+        tamano = TAMANO
+        umbral = decision["umbral_abstencion"]
+        lado_minimo = decision["min_lado_px"]
+        draft = visual["draft_jpeg_min_lado"]
+    else:
+        tamano = int(config["tamano"])
+        umbral = leer("umbrales.json")["abstencion"]
+        lado_minimo, draft = 0, None
 
     if etiquetas != CLASES:
         raise ValueError(f"Orden de clases incompatible: {etiquetas} != {CLASES}")
@@ -66,11 +81,15 @@ def cargar_modelo(ruta_artefactos: Path) -> dict:
     sesion = ort.InferenceSession(
         str(ruta / "modelo.onnx"), opciones, providers=["CPUExecutionProvider"]
     )
+    if len(sesion.get_inputs()) != 1 or sesion.get_inputs()[0].shape[1:] != [tamano, tamano, 3]:
+        raise ValueError("El modelo ONNX debe recibir solamente imágenes NHWC")
     return {
         "sesion": sesion,
         "entrada": sesion.get_inputs()[0].name,
-        "tamano": int(config["tamano"]),
-        "umbral": float(umbrales["abstencion"]),
+        "tamano": tamano,
+        "umbral": float(umbral),
+        "lado_minimo": lado_minimo,
+        "draft": draft,
     }
 
 
@@ -87,7 +106,7 @@ def _respuesta(entrada_id, estado: str, resultado=None, avisos=None) -> dict:
     }
 
 
-def _leer_imagen(ruta: Path, tamano: int) -> np.ndarray:
+def _leer_imagen(ruta: Path, tamano: int, draft=None):
     """Valida peso, formato, dimensiones e integridad, y preprocesa."""
     if ruta.stat().st_size > MAX_BYTES:
         raise ValueError("archivo demasiado grande")
@@ -98,8 +117,17 @@ def _leer_imagen(ruta: Path, tamano: int) -> np.ndarray:
                 raise ValueError("formato no admitido")
             if imagen.width * imagen.height > MAX_PIXELES:
                 raise ValueError("demasiados píxeles")
-            imagen.load()  # fuerza la decodificación: detecta archivos truncados
-            return preprocesar_imagen(imagen, tamano)
+            lado = min(imagen.size)
+            if draft and imagen.format == "JPEG" and lado > draft:
+                imagen.draft("RGB", (draft, draft))
+            imagen.load()
+            if draft:
+                # Reproducir el procesamiento de la ejecución original, incluso para PNG con alfa.
+                rgb = ImageOps.exif_transpose(imagen).convert("RGB")
+                pixeles = np.asarray(rgb.resize((tamano, tamano), Image.Resampling.BILINEAR))
+            else:
+                pixeles = preprocesar_imagen(imagen, tamano)
+            return pixeles, lado
 
 
 def predecir(modelo: dict, entrada: dict) -> dict:
@@ -114,7 +142,7 @@ def predecir(modelo: dict, entrada: dict) -> dict:
         return _respuesta(entrada_id, "SIN_DATOS", avisos=["RUTA_NO_PROPORCIONADA"])
 
     try:
-        pixeles = _leer_imagen(Path(ruta), modelo["tamano"])
+        pixeles, lado = _leer_imagen(Path(ruta), modelo["tamano"], modelo.get("draft"))
     except Exception:  # cualquier fallo de lectura es una imagen inválida
         return _respuesta(entrada_id, "ERROR", avisos=["IMAGEN_INVALIDA"])
 
@@ -122,16 +150,21 @@ def predecir(modelo: dict, entrada: dict) -> dict:
         lote = pixeles[None].astype(np.float32)
         probas = modelo["sesion"].run(None, {modelo["entrada"]: lote})[0][0]
         scores = {clase: float(p) for clase, p in zip(CLASES, probas)}
-        if len(probas) != len(CLASES) or not all(math.isfinite(v) for v in scores.values()):
+        if (len(probas) != len(CLASES) or not all(0 <= v <= 1 for v in scores.values())
+                or not math.isclose(sum(scores.values()), 1.0, abs_tol=1e-3)):
             raise ValueError("salida no válida")
     except Exception:
         return _respuesta(entrada_id, "ERROR", avisos=["FALLO_INFERENCIA"])
 
     scores = {c: scores[c] for c in ("POCO_O_NULO", "LEVE", "SEVERO")}
     mejor = max(scores, key=scores.get)
-    if scores[mejor] < modelo["umbral"]:
+    baja_resolucion = lado < modelo.get("lado_minimo", 0)
+    if scores[mejor] < modelo["umbral"] or baja_resolucion:
         resultado = {"severidad": None, "scores": scores, "calidad": "DUDOSA"}
-        return _respuesta(entrada_id, "REVISAR", resultado, ["EVIDENCIA_INSUFICIENTE"])
+        avisos = ["EVIDENCIA_INSUFICIENTE"]
+        if baja_resolucion:
+            avisos.append("RESOLUCION_BAJA")
+        return _respuesta(entrada_id, "REVISAR", resultado, avisos)
     resultado = {"severidad": mejor, "scores": scores, "calidad": "APTA"}
     return _respuesta(entrada_id, "OK", resultado)
 

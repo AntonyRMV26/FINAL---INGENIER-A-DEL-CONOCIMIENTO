@@ -1,14 +1,80 @@
 {
   "modulo": "imagen",
   "version": "1.0.0",
-  "run_id": "<mismo id que mlflow_run_id>",
-  "datos_version": "<misma revision del manifiesto>",
+  "run_id": "3c00babfcfd44630bfb64c35b49a3a5b",
+  "datos_version": "hf:QCRI/MEDIC@bc2e6f3c99f511ce89055cad5a661c69e43ec6de",
   "semilla": 42,
-  "seleccion": {"metrica": "f1_macro", "sentido": "max", "particion": "validacion", "candidato": null},
-  "validacion": {"n": null, "f1_macro": null},
-  "prueba": {"n": null, "f1_macro": null, "recall_severo": null,
-             "soporte": {"POCO_O_NULO": null, "LEVE": null, "SEVERO": null}},
-  "rendimiento": {"equipo": "<CPU y RAM>", "runtime": "<nombre y version>", "n": null,
-                  "calentamiento": null, "unidad": "ms", "p50": null, "p95": null, "pico_mib": null},
-  "limitaciones": []
+  "seleccion": {
+    "metrica": "f1_macro",
+    "sentido": "max",
+    "particion": "validacion",
+    "candidato": "I2-lr5e-05"
+  },
+  "validacion": {
+    "n": 6121,
+    "f1_macro": 0.6564718209296773,
+    "soporte": {
+      "POCO_O_NULO": 3598,
+      "SEVERO": 1829,
+      "LEVE": 694
+    }
+  },
+  "variantes": {
+    "I0": {
+      "run_id": "b9c2dad4c02240e7bdef33efc334618b",
+      "f1_macro": 0.5089581764299248,
+      "recall_severo": 0.43794423182066705
+    },
+    "I1": {
+      "run_id": "a39ded5c977e4449af2a1f083e35b29a",
+      "f1_macro": 0.6164770391421895,
+      "recall_severo": 0.651175505740842
+    },
+    "I2-lr1e-05": {
+      "run_id": "27aeaaeb9327478ea031cca890b5465e",
+      "f1_macro": 0.6338341641028723,
+      "recall_severo": 0.6325861126298524
+    },
+    "I2-lr5e-05": {
+      "run_id": "3c00babfcfd44630bfb64c35b49a3a5b",
+      "f1_macro": 0.6564718209296773,
+      "recall_severo": 0.6992892290869327
+    }
+  },
+  "prueba": {
+    "n": 15651,
+    "soporte": {
+      "LEVE": 1524,
+      "POCO_O_NULO": 10232,
+      "SEVERO": 3895
+    },
+    "loss": 0.5576337320172969,
+    "accuracy": 0.7749025621366047,
+    "f1_macro": 0.6493352358866553,
+    "recall_severo": 0.6880616174582799,
+    "severo_a_poco": 273
+  },
+  "rendimiento": {
+    "equipo": "Intel Core i7-13620H, 16 GB RAM, Windows",
+    "runtime": "onnxruntime 1.32.0",
+    "n": 50,
+    "calentamiento": 5,
+    "unidad": "ms",
+    "p50": 14.242149998608511,
+    "p95": 17.57550499860372,
+    "alcance_memoria": "Pico del proceso de validación local",
+    "pico_mib": 138.546875
+  },
+  "paridad": {
+    "n": 66,
+    "origen": "Vistas JPEG del visor de MEDIC, identificadas por ruta en prueba. Bytes distintos a los originales.",
+    "referencia": "ganador.keras, Keras 3.15.1 con backend torch en CPU",
+    "max_dif_score": 7.450580596923828e-06,
+    "cambios_de_clase": 0
+  },
+  "limitaciones": [
+    "Las métricas de prueba corresponden a Keras en Colab. La paridad de ONNX se comprobó por separado.",
+    "Sin validación local en Huancayo. Las particiones pueden compartir eventos.",
+    "El ejemplo sintético solo verifica la interfaz."
+  ]
 }

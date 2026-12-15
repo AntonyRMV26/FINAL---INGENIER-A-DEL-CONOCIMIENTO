@@ -99,6 +99,13 @@ def main():
         comparar(b, a)
         print("OK  orientación EXIF")
 
+        if modelo.get("lado_minimo", 0) > 0:
+            original.resize((24, 24)).save(tmp / "mini.png")
+            mini = {"entrada_id": "E-MINI", "ruta": str(tmp / "mini.png")}
+            reducida = predecir(modelo, mini)
+            validar_envoltura(reducida, mini, "REVISAR")
+            assert "RESOLUCION_BAJA" in reducida["avisos"]
+
     # 5. Sin ruta.
     for y in ({"entrada_id": "E-0"}, {"entrada_id": "E-0", "ruta": ""}):
         r0 = predecir(modelo, y)
