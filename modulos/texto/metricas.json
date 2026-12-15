@@ -79,8 +79,9 @@
   "p95": 38.94444100005785,
   "pico_mib": 5028.41796875
  },
+ "origen_corpus_local": {"SIMULADO_PLANTILLA": 320, "SIMULADO_EQUIPO": 13},
  "limitaciones": [
-  "Corpus local = semilla simulada por plantillas si no se reemplazó por mensajes reales anotados.",
+  "Los 333 mensajes locales son simulados. Los resultados locales sirven para probar el flujo y no estiman el rendimiento en reportes reales.",
   "HumSet son documentos humanitarios, no mensajes breves; CLOTHING, RESCUE y OTHER solo tienen soporte local.",
   "Intención y urgencia son reglas; su desempeño solo es interpretable con anotación humana real.",
   "No evaluado con transcripciones reales de Whisper (pendiente: transcripciones_bill.csv)."

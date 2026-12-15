@@ -51,4 +51,16 @@ json.dumps(fallo, allow_nan=False)
 # 4) una entrega de agua mencionada NO es una solicitud de agua (no abre ni cierra necesidad por sí sola)
 nec = {(n["codigo"], n["intencion"]) for n in r["resultado"]["necesidades"]}
 assert ("WATER", "SOLICITA") not in nec, nec
+
+# Casos de aceptación con mensajes escritos. Un incidente puede no contener una solicitud.
+for texto, pares in [
+    ("Ofrecemos agua", {("WATER", "OFRECE")}),
+    ("No falta agua, falta abrigo", {("WATER", "NIEGA"), ("CLOTHING", "SOLICITA")}),
+    ("Se inundó la calle", set()),
+]:
+    respuesta = predecir(modelo, dict(x, texto=texto, origen="ESCRITO"))
+    assert respuesta["estado"] in ("OK", "REVISAR"), respuesta
+    recibidos = {(n["codigo"], n["intencion"]) for n in respuesta["resultado"]["necesidades"]}
+    assert recibidos == pares, (texto, recibidos)
+
 print("prueba.py OK ·", len(r["resultado"]["necesidades"]), "necesidades en el caso mixto")
