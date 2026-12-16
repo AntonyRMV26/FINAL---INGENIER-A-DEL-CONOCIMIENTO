@@ -57,6 +57,18 @@ Ejecuta los comandos siguientes desde la raíz del repositorio. Los datos
 necesarios deben estar disponibles localmente en `modulos\audio\data`; no se
 incluyen en Git.
 
+### Cuadernos reproducibles
+
+- `notebooks/01_preparacion_audio.ipynb`: inventario, normalización a WAV mono
+  de 16 kHz y preparación del conjunto controlado.
+- `notebooks/02_transcripcion_whisper_slr73.ipynb`: preflight, partición por
+  hablante y comparación Whisper Tiny/Base/Small sobre OpenSLR 73.
+- `notebooks/05_transcripcion_whisper_turnos_roles.ipynb`: transcripción,
+  turnos, diarización WavLM, WER y revisión humana de los 50 audios controlados.
+- `notebooks/07_evaluacion_rubricas_bill.ipynb`: recorrido único de auditoría
+  B9 para datos reales, métricas WER/CER, conceptos críticos, ruido, contrato
+  de respuesta e integración pendiente con Polmar.
+
 Si ya tienes localmente los manifiestos base y los WAV de las 50 grabaciones y
 las 28 fuentes nuevas, puedes crear los manifiestos combinados:
 
