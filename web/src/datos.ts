@@ -28,6 +28,7 @@ type Salida = {
     duracion_s?: number;
     urgencia_experimental?: string;
     severidad?: string;
+    scores?: Record<string, number>;
     urgencia?: string;
     acumulado_mm?: number;
     necesidades?: { codigo: string; intencion: string; fragmento: string }[];
@@ -38,6 +39,8 @@ export type Ficha = {
   numero: number;
   revision: number;
   situacion: string;
+  reglas_texto?: string;
+  alertas_nuevas?: string[];
   estado: string;
   foto: boolean;
   audio?: boolean;
@@ -126,7 +129,9 @@ export const post = (body: unknown) => ({
   body: JSON.stringify(body),
 });
 export const folio = (f: Ficha) => "I-" + String(f.numero).padStart(3, "0");
-export const nombre = (f: Ficha) => f.meta.referencia || "Ubicación pendiente";
+export const nombre = (f: Ficha) =>
+  f.meta.referencia?.trim() ||
+  (f.meta.lat != null ? "Punto marcado en el mapa" : "Ubicación pendiente");
 export const transcripcion = (f: Ficha) =>
   f.modelos.audio?.correccion?.texto ||
   f.modelos.audio?.resultado?.transcripcion ||

@@ -31,7 +31,7 @@ from .informe import generar
 from .revisiones import Revision, aplicar, exige, presentar, tarea
 from .equipo import ADMIN, firma, identificar, operador, rutas, supervisor
 from .vinculos import asociar
-from .reglas import calcular
+from .reglas import calcular, nuevas_alertas
 from .voz import normalizar_audio, revisar_voz
 
 
@@ -366,6 +366,7 @@ def detalle(uid: UUID, autor=Depends(operador)):
         ).fetchall()
         return {
             **presentar(f),
+            "alertas_nuevas": [nombre for nombre, _ in nuevas_alertas(f)],
             "historial": h,
             "coincidencias": [
                 par

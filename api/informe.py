@@ -76,10 +76,21 @@ def generar(f, autor, motivo):
     linea(
         f"Escenario histórico al {f['corte']} (Lima). {1 + len(f.get('fuentes', []))} reporte(s)."
     )
-    linea(m.get("referencia") or "Referencia pendiente")
+    linea(
+        m.get("referencia")
+        or (
+            "Punto marcado en el mapa"
+            if m.get("lat") is not None
+            else "Ubicación pendiente"
+        )
+    )
+    if m.get("lat") is not None:
+        linea(f"Coordenadas / {m['lat']}, {m['lon']}")
     linea(m.get("texto") or "Sin mensaje escrito.")
     voz(f)
     linea("Evaluación automática y revisión humana", True)
+    if f.get("reglas_texto"):
+        linea("Reglas de texto / " + f["reglas_texto"])
     linea(
         f"Reglas r1. Banda calculada {p['nivel']}. Intervalo {p['min']:.1f} a {p['max']:.1f} sobre 100."
     )
@@ -100,6 +111,8 @@ def generar(f, autor, motivo):
     for k, r in f["modelos"].items():
         detalle = r.get("resultado") or {}
         valor = detalle.get("urgencia") or detalle.get("severidad") or ""
+        if k == "imagen" and r["estado"] == "REVISAR":
+            valor = "Daño sin determinar. Se requiere revisión visual."
         if "acumulado_mm" in detalle:
             valor = f"ERA5 histórico, {detalle['acumulado_mm']:.2f} mm en 6 h. Sin efecto en prioridad."
         linea(f"{k} ({f['versiones'][k]})   /   {r['estado']}   {valor}")

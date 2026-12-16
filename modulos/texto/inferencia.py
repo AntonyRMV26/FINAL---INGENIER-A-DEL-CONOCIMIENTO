@@ -6,7 +6,7 @@ from pathlib import Path
 CONTRATO = "1.0"
 MODULO = "texto"
 VERSION_PAQUETE = "1.0.0"
-VERSION_REGLAS = "r1.1"
+VERSION_REGLAS = "r1.2"
 MAX_CARACTERES = 4000
 
 
@@ -117,18 +117,39 @@ _RIESGO_PERSONAL = re.compile(
     r"(?:estoy|estamos|esta|estan)\s+en\s+peligro(?:\s+inminente)?)\b"
 )
 
+# Expresiones de peligro en mensajes escritos y dictados sin puntuación.
+_RIESGO_VITAL = re.compile(
+    r"\b(?:(?:me |te |se |nos )?(?:estoy|esta|estamos|estan) (?:me |se |nos )?"
+    r"muriendo(?:me|se|nos)?|me muero|nos morimos|se muere(?:n)?|"
+    r"(?:no (?:puedo|podemos|puede|pueden|logro|logramos) respirar|"
+    r"no respira(?:n)?|(?:me |nos |se )?est(?:oy|a|amos|an) asfixiando(?:me|se|nos)?))\b"
+    r"(?! de (?:la )?(?:risa|ganas|curiosidad|verguenza|sueno|amor|aburrimiento)\b)"
+)
+_ESCOMBROS = re.compile(
+    r"\b(?:(?:estoy|esta|estamos|estan|quede|quedamos|quedo|quedaron|sigo|siguen|seguimos)"
+    r"|(?:personas?|familias?|ninos?|gente|vecinos?|alguien|victimas?|sobrevivientes?)) "
+    r"(?:debajo de|bajo|entre|dentro de) (?:los |las |unos |unas )?"
+    r"(?:escombros|ruinas|lodo|barro|tierra|rocas|piedras)\b"
+)
+_PEDIDO_SOCORRO = re.compile(
+    r"\b(?:(?:necesito|necesita|necesitamos|necesitan|pido|pedimos|piden?|solicito|solicitamos)"
+    r" (?:que (?:me |nos )?envien )?(?:socorros?|auxilios?)|"
+    r"(?:ayudame|ayudanos|ayudenme|ayudennos|ayuda) (?:por favor )?(?:urgente|ahora mismo|de inmediato))\b"
+)
+
 
 def _precede(plano: str, ini: int, patron: str, ventana: int = 16) -> bool:
     return re.search(patron, plano[max(0, ini - ventana):ini]) is not None
 
 
 def detectar_peligro(texto: str) -> bool:
-    p = _plano(texto)
-    for m in _RIESGO_PERSONAL.finditer(p):
-        if not _precede(p, m.start(), r"\b(?:no|nunca|tampoco|nadie)\s*$"):
-            return True
+    p = " ".join(_plano(texto).split())
+    for patron in (_RIESGO_PERSONAL, _RIESGO_VITAL, _ESCOMBROS, _PEDIDO_SOCORRO):
+        for m in patron.finditer(p):
+            if not _precede(p, m.start(), r"\b(?:no|nunca|tampoco|nadie|no hay|no quedan|sin|ningun[oa]?s?)\s*$", 24):
+                return True
     for m in _PELIGRO.finditer(p):
-        if not _precede(p, m.start(), r"\b(?:no (?:hay|hubo|tenemos)|sin|ningun[oa]?s?)\s*$"):
+        if not _precede(p, m.start(), r"\b(?:no (?:hay|hubo|tenemos|necesito|necesitamos|estoy|estamos|esta|estan)|sin|ningun[oa]?s?)\s*$", 24):
             return True
     return False
 

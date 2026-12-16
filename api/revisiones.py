@@ -5,7 +5,7 @@ from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field, AwareDatetime
 from .core import NOMBRES, ahora
 from .equipo import ADMIN
-from .reglas import calcular
+from .reglas import VERSION_REGLAS, calcular, nuevas_alertas
 
 
 class Revision(BaseModel):
@@ -33,6 +33,7 @@ class Revision(BaseModel):
         "independiente",
         "corregir",
         "transcribir",
+        "actualizar_urgencia",
         "ubicar",
         "agregar",
         "seguimiento",
@@ -246,6 +247,16 @@ def aplicar(f, r, autor=ADMIN):
                 "Hay necesidades activas",
             )
             f["situacion"] = "CERRADO"
+        elif a == "actualizar_urgencia":
+            cambios = nuevas_alertas(f)
+            exige(cambios, "No hay alertas nuevas para esta ficha")
+            for _, salida in cambios:
+                salida["resultado"].update(peligro_mencionado=True, urgencia="ALTA")
+                salida["estado"] = "REVISAR"
+                if "PELIGRO_MENCIONADO" not in salida["avisos"]:
+                    salida["avisos"].append("PELIGRO_MENCIONADO")
+            f["reglas_texto"] = VERSION_REGLAS
+            tarea(f, "R01", "Revisar de inmediato la mención de peligro")
         elif a == "prioridad":
             exige(r.codigo in ("P1", "P2", "P3", "P4", "PV", "AUTO"))
             f["ajuste"] = None if r.codigo == "AUTO" else r.codigo

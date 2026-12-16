@@ -19,6 +19,15 @@ from modulos.texto.inferencia import detectar_peligro
         "Están atacándome.",
         "Hay una persona que está en peligro",
         "No hay heridos, pero nos están golpeando",
+        "Me estoy muriendo.",
+        "Ayúdame, estoy muriendo",
+        "Necesito socorros",
+        "Estoy debajo de escombros",
+        "Estamos bajo los escombros",
+        "Una familia quedó entre las ruinas",
+        "Hay gente debajo de los escombros",
+        "No puedo respirar",
+        "Se está asfixiando",
     ],
 )
 def test_riesgo_personal(frase):
@@ -32,10 +41,60 @@ def test_riesgo_personal(frase):
         "No me están agrediendo",
         "Nadie nos está atacando",
         "Ofrecemos ayuda para la inundación",
+        "No hay personas bajo los escombros",
+        "Estamos retirando los escombros",
+        "No estoy debajo de escombros",
+        "No necesito socorros",
+        "Me estoy muriendo de risa",
+        "No me estoy muriendo",
+        "No hay heridos",
     ],
 )
 def test_sin_riesgo_afirmado(frase):
     assert not detectar_peligro(frase)
+
+
+def test_reevaluar_conserva_original(entorno, monkeypatch):  # noqa: F811
+    worker.cargar()
+    modulo, (_, comparador) = worker.CARGADOS["audio"]
+    monkeypatch.setitem(
+        worker.CARGADOS,
+        "audio",
+        (modulo, (lambda *a, **k: "Estoy bajo los escombros.", comparador)),
+    )
+    envio = enviar(entorno, wav(), texto="Necesitamos socorros").json()
+    ruta = "/api/v1/incidentes/" + envio["id"]
+    fila = worker.tomar()
+    f = worker.analizar(fila, {})
+    assert f["prioridad"]["visible"] == "P1"
+    assert f["prioridad"]["factores"]["U"] == 1
+    # Simular la ficha conservada con las reglas anteriores.
+    f.pop("reglas_texto")
+    f["tareas"] = [t for t in f["tareas"] if t["regla"] != "R01"]
+    f["prioridad"].update(nivel="PV", visible="PV", peligro=False)
+    for salida in (f["modelos"]["texto"], f["modelos"]["audio"]["analisis"]):
+        assert salida["resultado"]["peligro_mencionado"]
+        salida["resultado"].update(peligro_mencionado=False, urgencia="MEDIA")
+        salida["avisos"].remove("PELIGRO_MENCIONADO")
+    with core.db() as c:
+        core.guardar(c, fila, f, "SIRA", "Original")
+    entorno.post("/api/v1/sesion", json={"clave": core.CLAVE})
+    assert entorno.get(ruta).json()["alertas_nuevas"] == ["texto", "voz"]
+    op = {
+        "accion": "actualizar_urgencia",
+        "revision": 1,
+        "motivo": "Revisión del piloto",
+    }
+    actual = entorno.post(ruta + "/revisiones", json=op).json()
+    assert actual["revision"] == 2 and actual["prioridad"]["visible"] == "P1"
+    assert actual["prioridad"]["factores"]["U"] == 1
+    assert len([t for t in actual["tareas"] if t["regla"] == "R01"]) == 1
+    assert entorno.get(ruta).json()["alertas_nuevas"] == []
+    assert entorno.get(envio["consulta"]).json()["resumen"]["prioridad"] == "PV"
+    assert (
+        entorno.post(ruta + "/revisiones", json={**op, "revision": 2}).status_code
+        == 409
+    )
 
 
 def test_prioridad_de_voz_independiente_de_foto(entorno, monkeypatch):  # noqa: F811

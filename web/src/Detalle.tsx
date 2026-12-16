@@ -203,6 +203,13 @@ export default function Detalle({
           <h2>
             {op.label} {actual?.nombre}
           </h2>
+          {op.accion === "actualizar_urgencia" && (
+            <p>
+              La nueva evaluación de {f?.alertas_nuevas?.join(" y ")} activa la
+              revisión inmediata P1. Se conservarán el análisis anterior, las
+              correcciones y los ajustes manuales.
+            </p>
+          )}
           {op.accion === "vincular" && (
             <>
               <label>
@@ -478,6 +485,19 @@ export default function Detalle({
                 <h2>{nombre(f)}</h2>
               </div>
               <p>{f.meta.texto || "Sin mensaje escrito"}</p>
+              {activo(f) && !!f.alertas_nuevas?.length && (
+                <div className="aviso grid gap-2">
+                  <b>
+                    Posible peligro en {f.alertas_nuevas.join(" y ")} · Revisar
+                    de inmediato
+                  </b>
+                  <span>
+                    Las reglas actuales indican P1. Esta ficha conserva el
+                    cálculo anterior.
+                  </span>
+                  {accion("Reevaluar urgencia", "actualizar_urgencia")}
+                </div>
+              )}
               <small>
                 {f.meta.ejemplo ? "Ejemplo simulado" : "Envío de demostración"}{" "}
                 ·{" "}
@@ -525,7 +545,10 @@ export default function Detalle({
               </div>
             </section>
             <section>
-              <h3>Prioridad calculada · {p.nivel} · Reglas r1</h3>
+              <h3>Prioridad calculada · {p.nivel}</h3>
+              {f.reglas_texto && (
+                <small>Reglas de texto · {f.reglas_texto}</small>
+              )}
               {p.peligro && (
                 <strong className="aviso">
                   R01 · Revisar la mención de peligro de inmediato.
@@ -556,9 +579,29 @@ export default function Detalle({
                 </div>
               ))}
               <p>
-                Imagen · {mod.imagen.resultado?.severidad || "Sin resultado"} ·{" "}
-                {mod.imagen.estado}
+                Imagen ·{" "}
+                {mod.imagen.estado === "REVISAR"
+                  ? "Daño sin determinar · Revisión necesaria"
+                  : mod.imagen.resultado?.severidad ||
+                    (f.foto ? "No se pudo analizar" : "Sin fotografía")}
               </p>
+              {mod.imagen.estado === "REVISAR" &&
+                mod.imagen.resultado?.scores && (
+                  <small>
+                    {mod.imagen.avisos.includes("RESOLUCION_BAJA")
+                      ? "Resolución de imagen insuficiente."
+                      : "Ninguna categoría alcanzó el umbral del modelo."}{" "}
+                    {Object.entries(mod.imagen.resultado.scores)
+                      .map(
+                        ([k, v]) =>
+                          k.replaceAll("_", " ").toLowerCase() +
+                          " " +
+                          (v * 100).toFixed(1).replace(".", ",") +
+                          " %",
+                      )
+                      .join(" · ")}
+                  </small>
+                )}
               <p>
                 GRU ·{" "}
                 {mod.serie_temporal.resultado

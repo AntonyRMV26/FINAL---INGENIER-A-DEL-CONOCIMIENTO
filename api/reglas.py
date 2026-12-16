@@ -2,6 +2,8 @@
 
 from decimal import Decimal
 
+from modulos.texto.inferencia import VERSION_REGLAS, detectar_peligro
+
 PESOS = {"U": 30, "D": 25, "N": 20, "M": 15, "T": 10}
 
 
@@ -42,6 +44,29 @@ def textos_de(f):
     ]
 
 
+def nuevas_alertas(f):
+    """Revisar la fuente propia sin mezclar datos de fichas asociadas."""
+    if f.get("reglas_texto") == VERSION_REGLAS:
+        return []
+    modelos = f["modelos"]
+    audio = modelos.get("audio") or {}
+    transcripcion = (audio.get("correccion") or {}).get("texto")
+    if not transcripcion and audio.get("estado") == "OK":
+        transcripcion = (audio.get("resultado") or {}).get("transcripcion")
+    entradas = [
+        ("texto", f["meta"].get("texto"), modelos["texto"]),
+        ("voz", transcripcion, audio.get("analisis") or {}),
+    ]
+    return [
+        (fuente, salida)
+        for fuente, mensaje, salida in entradas
+        if mensaje
+        and salida.get("resultado")
+        and not salida["resultado"].get("peligro_mencionado")
+        and detectar_peligro(mensaje)
+    ]
+
+
 def calcular(f):
     fuentes = [f, *f.get("fuentes", [])]
     textos = [t for x in fuentes for t in textos_de(x)]
@@ -66,7 +91,8 @@ def calcular(f):
             for k in t.get("necesidades", [])
         )
     ]
-    u = max(urgencias, default=None)
+    peligro = any(t.get("peligro_mencionado") for t in textos)
+    u = 1 if peligro else max(urgencias, default=None)
     if correccion.get("urgencia", "AUTO") != "AUTO":
         u = escala.get(correccion["urgencia"])
     niveles = {"POCO_O_NULO": 0, "LEVE": 0.5, "SEVERO": 1}
@@ -91,7 +117,5 @@ def calcular(f):
         default=0,
     )
     factores = {"U": u, "D": d, "N": n, "M": None, "T": min(1, espera / 6)}
-    f["prioridad"] = intervalo(
-        factores, any(t.get("peligro_mencionado") for t in textos)
-    )
+    f["prioridad"] = intervalo(factores, peligro)
     f["prioridad"]["visible"] = f.get("ajuste") or f["prioridad"]["nivel"]

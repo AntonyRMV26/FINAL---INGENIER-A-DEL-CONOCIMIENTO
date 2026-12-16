@@ -9,7 +9,7 @@ from datetime import datetime
 from importlib import import_module
 
 from .core import CORTE, MEDIA, MOD, NOMBRES, Jsonb, db, guardar, preparar
-from .reglas import calcular, textos_de
+from .reglas import VERSION_REGLAS, calcular, textos_de
 from .voz import conflictos
 
 log = logging.getLogger("sira")
@@ -134,6 +134,7 @@ def analizar(r, clima):
         "recibido": r["recibido"].isoformat(),
         "modelos": modelos,
         "versiones": VERSIONES,
+        "reglas_texto": VERSION_REGLAS,
         "necesidades": necesidades,
         "tareas": tareas,
         "espera_h": 0,
@@ -197,7 +198,7 @@ def main():
                     "SELECT * FROM reportes WHERE id=%s FOR UPDATE", (r["id"],)
                 ).fetchone()
                 if actual["inicio"] == r["inicio"]:
-                    guardar(c, r, f, "SIRA", "Análisis inicial con reglas r1")
+                    guardar(c, r, f, "SIRA", f"Análisis inicial · reglas de texto {VERSION_REGLAS}")
         except Exception:
             log.exception("Error en reporte %s", r["id"])
             with db() as c:
