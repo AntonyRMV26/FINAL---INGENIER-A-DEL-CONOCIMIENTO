@@ -5,7 +5,7 @@ Prototipo académico de revisión de incidentes. La aplicación recibe mensajes 
 ## Documentación principal
 
 - [Manual detallado de usuario](MANUAL_USUARIO.md): guía paso a paso para usar y entender el formulario ciudadano (`/reportar`), el panel de operadores, las reglas `r1`/`r1.2`, la contabilidad de entregas y el despliegue.
-- [Informe de investigación en LaTeX (IEEE Conference)](informe/main.tex): documento académico completo con las cuatro modalidades, resultados experimentales, despliegue, referencias APA 7.ª edición y figuras en [`informe/`](informe/README.md).
+- [Informe de investigación en LaTeX (IEEE Conference)](informe/main.tex): documento académico completo con las cuatro modalidades, resultados experimentales, despliegue, referencias APA 7.ª edición y figuras en [`informe/`](informe/README.md) · [Abrir directamente en Overleaf](https://www.overleaf.com/docs?snip_uri=https://raw.githubusercontent.com/AntonyRMV26/GRUPO2-FINAL-INGENIER-A-DEL-CONOCIMIENTO/main/informe/SIRA-Overleaf.zip).
 
 ## Iniciar en Windows
 
