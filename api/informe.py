@@ -58,6 +58,10 @@ def generar(f, autor, motivo):
                 f"Transcripción v{a['revision_texto']} por {rev['autor']} / {rev['texto']} · {rev['motivo']}"
             )
         analisis = a.get("analisis", {}).get("resultado") or {}
+        if analisis:
+            linea(
+                f"Urgencia por reglas sobre la voz / {analisis.get('urgencia', 'DESCONOCIDA')}"
+            )
         for n in analisis.get("necesidades", []):
             linea(f"BETO sobre voz / {n['codigo']} · {n['intencion']}")
         if res.get("urgencia_experimental"):
@@ -79,6 +83,10 @@ def generar(f, autor, motivo):
     linea(
         f"Reglas r1. Banda calculada {p['nivel']}. Intervalo {p['min']:.1f} a {p['max']:.1f} sobre 100."
     )
+    if p.get("peligro"):
+        linea(
+            "R01 activa la revisión inmediata por mención de peligro, independientemente del intervalo."
+        )
     linea(
         "Factores (escala de 0 a 1): "
         + ", ".join(
@@ -103,6 +111,10 @@ def generar(f, autor, motivo):
     for nota in f.get("notas", []):
         linea("Aclaración: " + nota["texto"])
     if f.get("correccion"):
+        if f["correccion"].get("dano") == "DESCONOCIDO":
+            linea(
+                "Daño desconocido por revisión humana. Se excluyó la estimación visual del cálculo."
+            )
         linea("Corrección: " + f["correccion"]["motivo"])
     linea("Necesidades y coberturas", True)
     if not f["necesidades"]:

@@ -6,7 +6,7 @@ from pathlib import Path
 CONTRATO = "1.0"
 MODULO = "texto"
 VERSION_PAQUETE = "1.0.0"
-VERSION_REGLAS = "r1"
+VERSION_REGLAS = "r1.1"
 MAX_CARACTERES = 4000
 
 
@@ -110,6 +110,12 @@ def intencion_de_categoria(texto: str, codigo: str):
 # ───────── Urgencia y peligro (reglas) ─────────
 _ALTA = re.compile(r"\b(?:urgente|urgentemente|urgencia|de inmediato|inmediatamente|ahora mismo|cuanto antes|a la brevedad|auxilio|socorro|emergencia)\b")
 _PELIGRO = re.compile(r"\b(?:atrapad[oa]s?|ahog\w+|arrastr\w+|derrumb\w+|sepultad\w+|sangr\w+|herid[oa]s?|auxilio|socorro|rescat\w+)\b")
+_RIESGO_PERSONAL = re.compile(
+    r"\b(?:(?:me|nos|lo|la|los|las|le|les)\s+estan?\s+"
+    r"(?:matando|agrediendo|atacando|golpeando)|"
+    r"estan?\s+(?:matando|agrediendo|atacando|golpeando)(?:me|nos)|"
+    r"(?:estoy|estamos|esta|estan)\s+en\s+peligro(?:\s+inminente)?)\b"
+)
 
 
 def _precede(plano: str, ini: int, patron: str, ventana: int = 16) -> bool:
@@ -118,6 +124,9 @@ def _precede(plano: str, ini: int, patron: str, ventana: int = 16) -> bool:
 
 def detectar_peligro(texto: str) -> bool:
     p = _plano(texto)
+    for m in _RIESGO_PERSONAL.finditer(p):
+        if not _precede(p, m.start(), r"\b(?:no|nunca|tampoco|nadie)\s*$"):
+            return True
     for m in _PELIGRO.finditer(p):
         if not _precede(p, m.start(), r"\b(?:no (?:hay|hubo|tenemos)|sin|ningun[oa]?s?)\s*$"):
             return True

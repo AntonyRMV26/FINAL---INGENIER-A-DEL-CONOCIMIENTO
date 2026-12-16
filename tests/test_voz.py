@@ -9,6 +9,73 @@ import pytest
 from test_sira import entorno  # noqa: F401
 
 from api import core, worker
+from modulos.texto.inferencia import detectar_peligro
+
+
+@pytest.mark.parametrize(
+    "frase",
+    [
+        "¡Nos están agrediendo!",
+        "Están atacándome.",
+        "Hay una persona que está en peligro",
+        "No hay heridos, pero nos están golpeando",
+    ],
+)
+def test_riesgo_personal(frase):
+    assert detectar_peligro(frase)
+
+
+@pytest.mark.parametrize(
+    "frase",
+    [
+        "Ya no estamos en peligro",
+        "No me están agrediendo",
+        "Nadie nos está atacando",
+        "Ofrecemos ayuda para la inundación",
+    ],
+)
+def test_sin_riesgo_afirmado(frase):
+    assert not detectar_peligro(frase)
+
+
+def test_prioridad_de_voz_independiente_de_foto(entorno, monkeypatch):  # noqa: F811
+    worker.cargar()
+    modulo, (_, comparador) = worker.CARGADOS["audio"]
+    monkeypatch.setitem(
+        worker.CARGADOS,
+        "audio",
+        (modulo, (lambda *a, **k: "Ayuda, nos están matando", comparador)),
+    )
+    original = (core.MOD / "imagen/ejemplos/patron.png").read_bytes()
+    resp = entorno.post(
+        "/api/v1/reportes",
+        data={"meta": "{}"},
+        files={
+            "audio": ("nota.wav", wav(), "audio/wav"),
+            "foto": ("imagen.png", original, "image/png"),
+        },
+        headers={"Idempotency-Key": str(uuid4())},
+    )
+    r = worker.tomar()
+    f = worker.analizar(r, {})
+    assert f["modelos"]["audio"]["analisis"]["resultado"]["urgencia"] == "ALTA"
+    assert f["prioridad"]["visible"] == "P1"
+    assert any(t["regla"] == "R01" for t in f["tareas"])
+    with core.db() as c:
+        core.guardar(c, r, f, "SIRA", "Inicial")
+    entorno.post("/api/v1/sesion", json={"clave": core.CLAVE})
+    rev = entorno.post(
+        "/api/v1/incidentes/" + resp.json()["id"] + "/revisiones",
+        json={
+            "accion": "corregir",
+            "dano": "DESCONOCIDO",
+            "motivo": "Patrón de prueba",
+            "revision": 1,
+        },
+    ).json()
+    assert rev["prioridad"]["factores"]["D"] is None
+    assert rev["prioridad"]["visible"] == "P1"
+    assert rev["modelos"]["imagen"] == f["modelos"]["imagen"]
 
 
 def wav(segundos=1, muestra=8000):

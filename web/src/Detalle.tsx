@@ -286,14 +286,19 @@ export default function Detalle({
                 <select name="dano" defaultValue={f?.correccion?.dano}>
                   {["AUTO", "POCO_O_NULO", "LEVE", "SEVERO", "DESCONOCIDO"].map(
                     (v) => (
-                      <option key={v}>{v}</option>
+                      <option key={v} value={v}>
+                        {v === "DESCONOCIDO"
+                          ? "Desconocido · imagen no evaluable"
+                          : v}
+                      </option>
                     ),
                   )}
                 </select>
               </label>
               <p>
-                AUTO restaura la estimación original. Los resultados del modelo
-                siguen visibles.
+                Si la imagen es ficticia o ajena al incidente, elige daño
+                desconocido para dejar ese factor pendiente. AUTO restaura la
+                estimación original.
               </p>
             </>
           )}
@@ -482,7 +487,14 @@ export default function Detalle({
               </small>
               {f.audio && <Escucha f={f} />}
               {f.foto && (
-                <img src={ruta + url + "/foto"} alt="Fotografía enviada" />
+                <>
+                  <img src={ruta + url + "/foto"} alt="Fotografía enviada" />
+                  <small>
+                    {f.correccion?.dano === "DESCONOCIDO"
+                      ? "Daño desconocido por revisión humana. La estimación visual quedó fuera del cálculo."
+                      : "El modelo estima daño visible y no verifica la autenticidad de la foto. Si la imagen no corresponde, usa Corregir evaluación."}
+                  </small>
+                </>
               )}
               <div className="acciones">
                 {activo(f) && (
