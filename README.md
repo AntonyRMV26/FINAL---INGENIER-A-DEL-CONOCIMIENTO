@@ -34,7 +34,7 @@ La aplicación se sirve en la dirección local de la laptop. La cartografía de 
 - React, Vite, TypeScript, Tailwind, Leaflet y Recharts. FastAPI sirve la web y la API bajo el mismo origen. PostgreSQL y PostGIS guardan puntos, trabajos y revisiones. El proceso de CPU usa una cola persistente. La base y las fotos viven en volúmenes de Docker.
 - [Texto](modulos/texto/) e [imagen](modulos/imagen/) se ejecutan en CPU. La API acepta JPEG o PNG de hasta 8 MiB y 20 megapíxeles. Guarda una copia normalizada en JPEG sin metadatos. El corpus local de texto es simulado.
 - [Serie temporal](modulos/serie_temporal/) reproduce el corte de ERA5 del 9 de noviembre de 2025 a las 12:00 de Lima. Solo los puntos de la celda del piloto reciben la estimación de seis horas. La lluvia no influye en la prioridad. La espera de los ejemplos queda fijada al corte y la de los envíos nuevos empieza en cero.
-- [Audio](modulos/audio/) queda pendiente de integración y evaluación junto con texto.
+- [Audio](modulos/audio/) incluye un clasificador experimental de urgencia ejecutable por separado; su integración en SIRA y su evaluación externa siguen pendientes.
 - Cada reporte inicia su propia ficha. R04 muestra coincidencias cercanas por ubicación, tiempo y vocabulario. El operador decide si las une. Al separar se recuperan las necesidades, tareas y movimientos de la fuente original. Las sugerencias tienen un radio de 500 metros y vocabulario de demostración.
 
 ## Trabajo por turnos

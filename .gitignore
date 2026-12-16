@@ -3,6 +3,7 @@ cls/
 # Datos, pesos y resultados locales de los cuatro módulos
 /modulos/*/datos/
 /modulos/*/artefactos/
+!/modulos/audio/artefactos/
 /modulos/*/checkpoints/
 /modulos/imagen/productos_entrenamiento/
 /modulos/imagen/imagen-v*.zip
@@ -13,6 +14,8 @@ cls/
 *.pt
 *.pth
 *.joblib
+!/modulos/audio/artefactos/urgencia_tfidf_53_provisional.joblib
+!/modulos/audio/artefactos/model_info.json
 *.pkl
 mlruns/
 mlartifacts/

@@ -1,0 +1,82 @@
+{
+  "name": "urgencia_tfidf_53_provisional",
+  "artifact": "urgencia_tfidf_53_provisional.joblib",
+  "sha256": "e716083b90a7b2caa62229e40a48113a530e774e276e167c13bbf37b271594b6",
+  "training_samples": 53,
+  "runtime": {
+    "python": "3.11.0",
+    "torch": "2.11.0+cu128",
+    "transformers": "5.27.1",
+    "scikit_learn": "1.9.1"
+  },
+  "existing_labels": {
+    "Baja": 19,
+    "Media": 9,
+    "Alta": 22
+  },
+  "provisional_labels": {
+    "Baja": 0,
+    "Media": 2,
+    "Alta": 1
+  },
+  "classifier": {
+    "features": "TF-IDF char_wb, character n-grams 3-5",
+    "estimator": "LogisticRegression",
+    "C": 1.0,
+    "class_weight": "balanced"
+  },
+  "cross_validation": {
+    "method": "5-fold StratifiedGroupKFold by source audio",
+    "macro_f1_baseline_50_mean": 0.56992784992785,
+    "macro_f1_augmented_53_mean": 0.6803367003367004,
+    "macro_f1_augmented_53_std": 0.21290514113693573,
+    "accuracy_baseline_50_mean": 0.6854545454545454,
+    "accuracy_augmented_53_mean": 0.7454545454545455,
+    "warning": "Exploratory CV on previously studied samples, not an untouched test set."
+  },
+  "asr": {
+    "repository": "openai/whisper-small",
+    "revision": "973afd24965f72e36ca33b3055d56a652f456b4d",
+    "language": "Spanish",
+    "task": "transcribe",
+    "num_beams": 5,
+    "do_sample": false,
+    "word_timestamps": true,
+    "license": "Apache-2.0"
+  },
+  "derived_sources": [
+    {
+      "sample_id": "ND006-001",
+      "title": "Entrevista a Gilberto Romero en Radio Exitosa",
+      "producer": "Perú sin riesgo de desastres",
+      "source": "https://radioteca.net/audio/entrevista-a-gilberto-romero-en-radio-exitosa/",
+      "license": "CC BY-NC-SA 4.0",
+      "interval_seconds": [178.6, 226.0],
+      "proposed_label": "Media"
+    },
+    {
+      "sample_id": "ND009-001",
+      "title": "FM ciudad 88.5 Salto bajo el agua",
+      "producer": "Tardes informales FM CIUDAD 88.5",
+      "source": "https://radioteca.net/audio/fm-ciudad-885-salto-bajo-el-agua/",
+      "license": "CC BY-NC-SA 4.0",
+      "interval_seconds": [239.5, 406.3],
+      "proposed_label": "Alta"
+    },
+    {
+      "sample_id": "ND010-001",
+      "title": "Inundaciones en Córdoba | Daniel Vottero",
+      "producer": "ECOS Córdoba",
+      "source": "https://radioteca.net/audio/inundaciones-en-cordoba-daniel-bottero/",
+      "license": "CC BY-NC-SA 4.0",
+      "interval_seconds": [107.6, 165.0],
+      "proposed_label": "Media"
+    }
+  ],
+  "license": "CC BY-NC-SA 4.0",
+  "limits": [
+    "The three labels derived from external audio are provisional and were not verified by listening.",
+    "The reported cross-validation is exploratory and does not establish real-world predictive accuracy.",
+    "The artifact is for non-commercial academic experimentation; do not use it for real emergency decisions."
+  ]
+}
