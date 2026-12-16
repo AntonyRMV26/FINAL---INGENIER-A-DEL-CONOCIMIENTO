@@ -1,0 +1,380 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish,es-nodecimaldot,es-tabla]{babel}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{array}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figuras/}}
+
+\newcommand{\repo}{\href{https://github.com/AntonyRMV26/FINAL---INGENIER-A-DEL-CONOCIMIENTO}{repositorio SIRA}}
+
+\title{SIRA: Sistema Multimodal para la Priorización de Incidentes y la Gestión Trazable de Necesidades Humanitarias ante Desastres en el Valle del Mantaro}
+
+\author{
+\IEEEauthorblockN{Jhordan Aldair Morales Huaman}
+\IEEEauthorblockA{Facultad de Ingeniería de Sistemas\\
+Universidad Nacional del Centro del Perú\\
+Huancayo, Perú\\
+e\_2024200194L@uncp.edu.pe}
+\and
+\IEEEauthorblockN{Polmar Yacid Briceño Carrión}
+\IEEEauthorblockA{Facultad de Ingeniería de Sistemas\\
+Universidad Nacional del Centro del Perú\\
+Huancayo, Perú\\
+e\_2024200182M@uncp.edu.pe}
+\and
+\IEEEauthorblockN{Bill Toño Gutierrez Vega}
+\IEEEauthorblockA{Facultad de Ingeniería de Sistemas\\
+Universidad Nacional del Centro del Perú\\
+Huancayo, Perú\\
+e\_2012100229F@uncp.edu.pe}
+\and
+\IEEEauthorblockN{Antony Rodrigo Morales Valverde}
+\IEEEauthorblockA{Facultad de Ingeniería de Sistemas\\
+Universidad Nacional del Centro del Perú\\
+Huancayo, Perú\\
+e\_2024200195M@uncp.edu.pe}
+}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+La respuesta municipal ante lluvias intensas, inundaciones y otros peligros exige consolidar reportes heterogéneos, distinguir solicitudes activas de entregas ya realizadas y conservar la trazabilidad de cada decisión operativa. Este trabajo presenta SIRA, un prototipo académico multimodal diseñado para apoyar la revisión de incidentes en el Valle del Mantaro mediante una arquitectura reproducible con API FastAPI, persistencia geoespacial en PostgreSQL/PostGIS, un proceso de inferencia en CPU y un motor de reglas explicables. El sistema integra las cuatro modalidades abordadas en la asignatura: clasificación de daño visible en fotografías con EfficientNetB0, extracción multietiqueta de necesidades en español con BETO y reglas explícitas \texttt{r1.2}, transcripción de notas de voz con Whisper Small acoplada a BETO como fuente separada, y estimación histórica de precipitación acumulada a seis horas con una red GRU de 48 horas. En evaluación independiente por modalidad, imagen obtuvo F1 macro de 0,6493 y sensibilidad de 68,81\,\% en daño severo sobre MEDIC; texto alcanzó F1 macro de 0,8624 en las cuatro categorías con soporte de HumSet test; audio logró WER de 3,79\,\% en OpenSLR 73 (español peruano) y 11,98\,\% en diez grabaciones controladas de prueba; y la GRU alcanzó MAE de 0,549\,mm en 2025, aunque detectó solo 27 de 298 ventanas de lluvia alta (9,06\,\%), por lo que el factor meteorológico se mantiene fuera de la prioridad automática. Un piloto local con 20 escenarios sintéticos registró mediana de 1\,086\,ms y p95 de 1\,188\,ms, mientras que la integración completa con voz en CPU finalizó un caso multimodal vía HTTPS en 25,44\,s. Los resultados acreditan un prototipo técnico reproducible con control humano explícito y delimitan la evaluación operacional pendiente.
+\end{abstract}
+
+\begin{IEEEkeywords}
+inteligencia artificial multimodal, gestión de desastres, aprendizaje por transferencia, BETO, Whisper, GRU, MLOps, Huancayo
+\end{IEEEkeywords}
+
+\section{Introducción y planteamiento del problema}
+Durante las primeras horas posteriores a un evento adverso, los centros de operaciones de emergencia reciben mensajes escritos breves, notas de voz, fotografías tomadas con teléfonos móviles y antecedentes meteorológicos desde canales desconectados. En el Valle del Mantaro, las lluvias intensas provocan afectaciones focalizadas en viviendas y vías, donde conviven sectores urbanos y periurbanos que requieren verificación antes de convertir una señal aislada en una asignación de ayuda. Como antecedente territorial, el Reporte Complementario N.\textsuperscript{o}\,12231 del Instituto Nacional de Defensa Civil (INDECI, 2025) documentó lluvias intensas el 9 de noviembre de 2025 en Saños Chico y Aguas de las Vírgenes (distrito de El Tambo, Huancayo) con afectaciones en viviendas. Dicho reporte justifica el dominio geográfico del prototipo académico, aunque no constituye una evaluación operacional del sistema.
+
+El problema central abordado es la fragmentación y ambigüedad de la evidencia bajo información incompleta. Un reporte breve como \emph{«Ya recibimos agua. Falta alojamiento»} combina dos categorías humanitarias con intenciones opuestas; un filtro léxico simple podría abrir una solicitud errónea de agua o cerrar la demanda de otro grupo beneficiario. A su vez, una fotografía puede mostrar daño visible sin identificar beneficiarios ni garantizar autenticidad, una nota de voz puede contener ruido o superar los 30\,s de ventana estándar, y un reporte puede carecer de coordenadas. En este contexto, la ausencia de una fuente nunca debe interpretarse como ausencia de daño. Por ello, SIRA se orienta a equipos municipales de gestión del riesgo en consonancia con la trazabilidad exigida por la Evaluación de Daños y Análisis de Necesidades (EDAN) de INDECI (2024), separando las salidas automáticas de las decisiones humanas justificadas.
+
+La pregunta de investigación planteada es: \emph{¿cómo cambia la detección de necesidades, la consolidación de reportes y el orden de revisión cuando se integran texto, imagen, audio y serie temporal junto con reglas explicables frente a modelos individuales y procedimientos manuales?} En esta entrega se valida la integración técnica de las cuatro modalidades, sus límites cuantitativos y la trazabilidad de revisión y cobertura, dejando delimitado el protocolo experimental pendiente para la comparación humana.
+
+El objetivo general es diseñar, implementar, evaluar y desplegar un sistema multimodal reproducible que transforme evidencia dispersa en incidentes, necesidades verificables y tareas con trazabilidad completa. Los objetivos específicos son: (1) comparar estrategias de clasificación de daño visual con aprendizaje por transferencia y seleccionar por F1 macro en validación; (2) entrenar y contrastar modelos de procesamiento de lenguaje natural en español para extracción multietiqueta de necesidades junto con reglas explicables de intención, urgencia y peligro; (3) evaluar modelos preentrenados de reconocimiento automático de voz (Whisper) en español peruano y reportes de emergencia e integrar su transcripción de forma trazable con el módulo textual; (4) contrastar redes recurrentes (GRU y LSTM) frente a líneas base cronológicas para estimar precipitación acumulada a seis horas; y (5) desplegar el sistema integrado como aplicación web y API REST con prácticas de MLOps, pruebas automatizadas y evaluación técnica reproducible.
+
+\section{Marco teórico}
+\subsection{Aprendizaje por transferencia en visión por computador}
+Las redes neuronales convolucionales aprenden representaciones visuales jerárquicas desde bordes hasta patrones estructurales complejos. El aprendizaje por transferencia reutiliza pesos entrenados en colecciones masivas como ImageNet para adaptarlos a tareas específicas con menor coste de cómputo. EfficientNet introduce un escalado compuesto que equilibra profundidad, anchura y resolución de entrada (Tan \& Le, 2019). Al aplicar ajuste fino parcial sobre una red preentrenada, mantener las capas de normalización por lotes (\emph{Batch Normalization}) en modo inferencia evita que lotes pequeños degraden las estadísticas poblacionales aprendidas (Ioffe \& Szegedy, 2015).
+
+\subsection{Procesamiento de lenguaje natural y Transformers}
+La representación de texto ha evolucionado desde modelos bolsa de palabras (BOW) y ponderaciones TF-IDF hasta representaciones distribuidas (Word2Vec) y arquitecturas Transformer. BERT aprende representaciones bidireccionales condicionadas simultáneamente por el contexto izquierdo y derecho de cada token (Devlin et al., 2019). Para textos en español, BETO (\texttt{dccuchile/bert-base-spanish-wwm-cased}) proporciona un modelo preentrenado con enmascaramiento de palabra completa (Cañete et al., 2020). En gestión humanitaria, la clasificación multietiqueta permite asignar de forma independiente múltiples necesidades a un mismo segmento, utilizando colecciones anotadas por especialistas como HumSet (Fekih et al., 2022). Separar la clasificación semántica de la determinación de intención y peligro mediante reglas auditables favorece la interpretabilidad operativa.
+
+\subsection{Reconocimiento automático de voz con Whisper}
+Whisper es una arquitectura codificador--decodificador basada en Transformer entrenada mediante supervisión débil a gran escala para reconocimiento automático de voz multilingüe (Radford et al., 2023). Su evaluación estándar emplea la tasa de error de palabras (WER), calculada a partir de sustituciones, eliminaciones e inserciones respecto a una transcripción de referencia normalizada. En aplicaciones de emergencia, el WER global resulta insuficiente por sí solo: perder una negación, una cantidad o una ubicación altera la decisión aguas abajo, por lo que deben contemplarse controles de calidad acústica, partición estricta por hablante y revisión auditiva humana cuando la grabación resulta dudosa o supera la ventana nativa de 30\,s.
+
+\subsection{Modelado de series temporales meteorológicas}
+Las unidades recurrentes con compuertas (\emph{Gated Recurrent Units}, GRU) capturan dependencias temporales mediante compuertas de actualización y reinicio con menor número de parámetros que arquitecturas recurrentes más complejas (Cho et al., 2014). En pronóstico temporal, toda evaluación rigurosa debe respetar el orden cronológico para evitar fuga de información futura, ajustar las transformaciones de escala exclusivamente con la partición de entrenamiento y contrastar el modelo contra referencias simples como persistencia y mediana estacional (Hyndman \& Athanasopoulos, 2021).
+
+\subsection{MLOps, contratos de inferencia y trazabilidad}
+Las prácticas de MLOps vinculan versiones de código, conjuntos de datos, hiperparámetros, métricas y artefactos exportados. MLflow permite registrar experimentos y ejecuciones con identificadores únicos (MLflow, s.f.), mientras que ONNX Runtime posibilita inferencia determinista y portátil en CPU independientemente del entorno de entrenamiento (Microsoft, s.f.). En SIRA, un contrato JSON 1.0 uniforme distingue los estados \texttt{OK}, \texttt{REVISAR}, \texttt{SIN\_DATOS} y \texttt{ERROR}, evitando confundir incertidumbre técnica con verificación humana.
+
+\section{Metodología}
+\subsection{Módulo de imagen (Jhordan Morales)}
+Se utilizó el conjunto público \texttt{QCRI/MEDIC} en la revisión fijada \texttt{bc2e6f3c99f511ce89055cad5a661c69e43ec6de}, bajo licencia CC BY-NC-SA 4.0 (Alam et al., 2023). Se seleccionaron fotografías terrestres con etiquetas de severidad de daño mapeadas a \texttt{POCO\_O\_NULO} (\texttt{little\_or\_none}), \texttt{LEVE} (\texttt{mild}) y \texttt{SEVERO} (\texttt{severe}), conservando el orden de salida de la red (\texttt{LEVE}, \texttt{POCO\_O\_NULO}, \texttt{SEVERO}). No se emplearon imágenes satelitales.
+
+El cuaderno auditó las particiones oficiales y eliminó archivos dañados y duplicados por huella exacta, manteniendo 46\,456 fotografías para entrenamiento, 6\,121 para validación y 15\,651 para prueba. El preprocesamiento aplica corrección de orientación EXIF, conversión a RGB y redimensionamiento bilineal a $224\times224$ píxeles en rango $[0,255]$ compatible con el reescalado interno de EfficientNet. Los aumentos y pesos de clase se calcularon únicamente con entrenamiento. Se compararon una CNN propia desde cero (\texttt{I0}), EfficientNetB0 congelada (\texttt{I1}) y dos ajustes finos en dos fases con capas \emph{BatchNormalization} congeladas (\texttt{I2} con tasas $10^{-5}$ y $5\times10^{-5}$). Se seleccionó por F1 macro en validación, vigilando el \emph{recall} de \texttt{SEVERO} como métrica de seguridad, y se definió un umbral de abstención de 0,5 para emitir \texttt{REVISAR}.
+
+\subsection{Módulo de texto y reglas lingüísticas (Polmar Briceño)}
+Se empleó el conjunto público HumSet filtrado a español bajo licencia Apache 2.0 (Fekih et al., 2022) para entrenar un clasificador multietiqueta sobre siete necesidades del catálogo SIRA: \texttt{WATER}, \texttt{FOOD}, \texttt{SHELTER}, \texttt{CLOTHING}, \texttt{HEALTH}, \texttt{RESCUE} y \texttt{OTHER}. Complementariamente, se construyó un corpus local sintético de 333 mensajes breves (320 generados por plantilla y 13 redactados por el equipo, reservando 61 para prueba local) con el propósito exclusivo de verificar el flujo de mensajes cortos y mixtos, declarando explícitamente que no sustituye reportes ciudadanos reales.
+
+En validación ($n=1\,804$) se compararon ocho enfoques: BOW y TF-IDF con preprocesamiento del curso y de SIRA, Word2Vec Skip-gram promedio, TF-IDF con regresión logística (\texttt{T0}), BETO congelado (\texttt{T1}) y BETO ajustado (\texttt{T2}). El modelo ganador optimizó umbrales por clase. La segmentación por cláusulas (puntuación o cambio de pista de intención para tolerar transcripciones sin puntuación) y las reglas deterministas \texttt{r1.2} resuelven cinco intenciones (\texttt{SOLICITA}, \texttt{OFRECE}, \texttt{RECIBIDA}, \texttt{NIEGA}, \texttt{INCIERTA}), cuatro niveles de urgencia (\texttt{ALTA}, \texttt{MEDIA}, \texttt{BAJA}, \texttt{DESCONOCIDA}) y la detección de menciones de peligro vital, agresiones, atrapamiento bajo escombros o pedidos de socorro con verificación de negación previa.
+
+\subsection{Módulo de audio y voz (Bill Gutierrez)}
+El desarrollo acústico se organizó en dos líneas complementarias con documentación estricta de procedencia:
+\begin{enumerate}
+\item \emph{Línea base en español peruano:} se utilizó el corpus público OpenSLR 73 (\emph{Crowdsourced High-Quality Peruvian Spanish Speech}, licencia CC BY-SA 4.0; Guevara-Rukoz et al., 2020), compuesto por 5\,447 grabaciones (2\,529 femeninas y 2\,918 masculinas) de 38 hablantes. Se aplicó partición estricta por hablante separada por género (80\,\% entrenamiento, 10\,\% validación, 10\,\% prueba) para evitar fuga acústica, normalizando texto a minúsculas, sin puntuación y con conversión numérica a palabras antes de calcular WER. Sobre 200 frases de 4 hablantes no vistos se compararon \texttt{whisper-tiny}, \texttt{whisper-base} y \texttt{whisper-small} en modo \emph{zero-shot} en español.
+\item \emph{Reportes de emergencia controlados y auditoría B9:} se estandarizaron 50 grabaciones controladas simuladas de desastres a WAV PCM16 mono de 16\,kHz (duración media 65,3\,s, total 54,4\,min, 246 turnos en guion; 40 \texttt{trainval} y 10 \texttt{test}). Se evaluó \texttt{openai/whisper-small} con generación larga nativa (\texttt{num\_beams=5}) frente a una transcripción previa de Whisper-base ajustado, verificando además la preservación de conceptos críticos y un ensayo de diarización acústica con WavLM (excluido de inferencia operativa). Adicionalmente, se entrenó un comparador experimental de urgencia TF-IDF de $n$-gramas de caracteres (3--5) con regresión logística balanceada sobre 53 muestras (50 controladas + 3 segmentos provisionales de Radioteca bajo licencia CC BY-NC-SA 4.0) usando validación cruzada exploratoria \emph{StratifiedGroupKFold} de 5 pliegues. En producción, SIRA utiliza únicamente Whisper Small para transcribir y delega el análisis semántico a BETO, manteniendo el clasificador TF-IDF fuera de la prioridad.
+\end{enumerate}
+
+\subsection{Módulo de serie temporal (Antony Morales)}
+Se emplearon 70\,128 registros horarios continuos del reanálisis ERA5 obtenidos del archivo histórico de Open-Meteo (licencia CC BY 4.0; Open-Meteo, s.f.) para la celda de aproximadamente 25\,km centrada en $(-12{,}00^\circ, -75{,}25^\circ)$, consultada desde las coordenadas de Huancayo $(-12{,}0654^\circ, -75{,}2049^\circ)$ entre 2018 y 2025. Las cuatro variables de entrada son temperatura a 2\,m ($^\circ$C), humedad relativa (\%), presión a nivel del mar (hPa) y precipitación de la hora precedente (mm). Se auditó también la estación LAMAR/IGP de Huayao (70\,128 registros, Open Data Commons Attribution), pero se excluyó del entrenamiento al detectarse 700 horas incompletas y metadatos de huso horario y presión local pendientes de confirmar.
+
+La partición fue estrictamente cronológica: 2018--2023 para entrenamiento (52\,507 ventanas), 2024 para validación (8\,779) y 2025 para prueba (8\,755), excluyendo diez objetivos que cruzaban fronteras de partición y ajustando medias y desviaciones solo con entrenamiento. Se compararon GRU y LSTM con ventanas de 24, 48 y 72 horas para estimar el acumulado de precipitación en las seis horas siguientes ($t+1$ a $t+6$), frente a tres referencias (cero, persistencia y mediana por mes y hora). Además de MAE y RMSE, se evaluó la detección de ventanas altas por encima del percentil 95 de acumulados positivos de entrenamiento (5,4\,mm).
+
+\subsection{Motor de conocimiento y prioridad por intervalo}
+El motor de reglas \texttt{r1} combina cinco factores normalizados en $[0,1]$: urgencia ($U$, peso 30), daño visual ($D$, peso 25), necesidad confirmada ($N$, peso 20), contexto meteorológico ($M$, peso 15) y espera ($T=\min(1,\text{horas}/6)$, peso 10). Sea $K=\sum_{i\in\mathcal{C}} w_i f_i$ la suma ponderada de factores conocidos, $F=\sum_{j\notin\mathcal{C}} w_j$ el peso de factores desconocidos y $W=\sum w_i$ el peso total aplicable. Para $W>0$, SIRA calcula un intervalo explícito de incertidumbre:
+\begin{equation}
+[P_{\min}, P_{\max}] = \left[\frac{100K}{W},\; \frac{100(K+F)}{W}\right].
+\label{eq:intervalo}
+\end{equation}
+Las bandas de revisión son \texttt{P1} ($\ge 80$), \texttt{P2} ($[60,80)$), \texttt{P3} ($[35,60)$) y \texttt{P4} ($<35$). Si $P_{\min}$ y $P_{\max}$ caen en bandas distintas, el sistema asigna \texttt{PV} (\emph{Por verificar}) para impedir que la falta de datos baje artificialmente un caso. Si el texto escrito o la voz contienen peligro verificado, la regla \texttt{R01} fuerza \texttt{P1} y crea una tarea inmediata. Dado que la GRU omitió la mayoría de episodios altos, el factor $M$ permanece nulo (\texttt{influencia\_prioridad=false}), ampliando el intervalo sin sesgar la prioridad. El conjunto de reglas incluye además \texttt{R02} (daño severo + alojamiento), \texttt{R03} (corroboración independiente), \texttt{R04} (coincidencias cercanas), \texttt{R05} (conflicto de intenciones entre texto y voz o cláusulas), \texttt{R06} (ubicación ausente), \texttt{R07} (reapertura o nueva solicitud tras entrega), \texttt{R09} (evidencia incompleta o fuera de cobertura), \texttt{R10} (plazo vencido en hora real de Lima) y \texttt{VOZ} (audio dudoso o mayor a 30\,s).
+
+\section{Desarrollo e implementación}
+\subsection{Arquitectura e integración de las cuatro modalidades}
+La Fig.~\ref{fig:arquitectura} ilustra el flujo completo de SIRA. La aplicación combina una interfaz web en React, TypeScript, Vite, Leaflet y Recharts servida desde el mismo origen que la API REST en FastAPI (FastAPI, s.f.), respaldo persistente en PostgreSQL con extensión PostGIS (PostGIS Project, s.f.), un volumen Docker para evidencia normalizada y un proceso trabajador (\texttt{worker}) dedicado que carga una sola vez los cuatro modelos en CPU.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{arquitectura_sira.png}
+\caption{Arquitectura multimodal implementada en SIRA v1.0. La API valida y normaliza entradas heterogéneas; el trabajador ejecuta los cuatro modelos bajo el contrato JSON 1.0 y acopla Whisper Small con BETO como fuente separada antes de evaluar el motor de reglas \texttt{r1}/\texttt{r1.2}.}
+\label{fig:arquitectura}
+\end{figure*}
+
+Al recibirse un envío en \texttt{POST /api/v1/reportes} con cabecera \texttt{Idempotency-Key}, la API valida límites de tamaño (máximo 21\,MiB totales), transpone orientación EXIF y recodifica fotografías JPEG/PNG ($\le 8$\,MiB y $\le 20$\,MP) eliminando metadatos sensibles, y normaliza notas de voz (WAV, WebM, M4A, OGG o MP3 de hasta 60\,s y 12\,MiB) a WAV PCM16 mono de 16\,kHz mediante \texttt{ffmpeg} con un semáforo acotado de dos decodificadores concurrentes (\texttt{api/voz.py}). La respuesta inmediata devuelve HTTP 202, folio y un acuse HMAC-SHA256 (\texttt{X-Acuse}) que protege la consulta del propio reporte y el envío de aclaraciones. Si se repite una clave con contenido distinto, la API responde HTTP 409.
+
+El trabajador toma registros pendientes mediante \texttt{FOR UPDATE SKIP LOCKED} (con recuperación tras 3 minutos en caso de caída) y ejecuta secuencialmente:
+\begin{itemize}
+\item \textbf{Texto escrito:} inferencia ONNX de BETO con fragmentación y reglas \texttt{r1.2} (\texttt{origen="ESCRITO"}).
+\item \textbf{Imagen:} inferencia ONNX de EfficientNetB0; si el puntaje máximo es menor a 0,5 o el lado menor es inferior a 32\,px, devuelve \texttt{REVISAR} (\texttt{DUDOSA}).
+\item \textbf{Audio y acoplamiento con BETO:} \texttt{modulos/audio/inferencia.py} ejecuta Whisper Small en CPU (\texttt{num\_beams=1}, idioma español) verificando silencio (\texttt{SIN\_VOZ}), saturación (\emph{clipping} $>1\,\%$), nivel RMS bajo ($<0{,}003$), duración mínima ($<0{,}25$\,s), monotonía de marcas temporales y límite de 30\,s. Solo si el estado es \texttt{OK}, \texttt{adaptar\_a\_polmar} transfiere la transcripción a BETO como fuente separada (\texttt{origen="TRANSCRIPCION"}). Si resulta \texttt{REVISAR}, se crea la tarea \texttt{VOZ} para que el operador escuche el audio y registre una transcripción corregida (\texttt{t2}), conservando inmutable la salida automática original.
+\item \textbf{Serie temporal:} evalúa la cobertura geográfica respecto a la celda \texttt{JUNIN\_HYO\_ERA5} ($|\text{lat}+12|\le 0{,}125^\circ$ y $|\text{lon}+75{,}25|\le 0{,}125^\circ$); los puntos dentro de la celda reciben el corte histórico cacheado (9 nov 2025, 12:00 PET) y los externos devuelven \texttt{SIN\_DATOS} (\texttt{FUERA\_COBERTURA}).
+\end{itemize}
+
+\subsection{Consolidación espacial, trazabilidad y control humano}
+Para evitar duplicidades sin perder fuentes, \texttt{api/coincidencias.py} consulta vecinos en un radio de 500\,m con \texttt{ST\_DWithin} y calcula la similitud compuesta \texttt{R04}:
+\begin{equation}
+L = 0{,}40\,S + 0{,}35\left[1 - \frac{d}{500}\right]_+ + 0{,}25\left[1 - \frac{t}{120}\right]_+,
+\label{eq:r04}
+\end{equation}
+donde $S$ es la similitud coseno TF-IDF de unigramas y bigramas (vocabulario congelado sobre el escenario base), $d$ es la distancia en metros, $t$ la diferencia temporal en minutos y $[x]_+=\max(0,x)$. El sistema señala posibles coincidencias desde $L\ge 0{,}60$ y sugiere revisar vínculo desde $L\ge 0{,}85$; la unión y eventual separación son siempre decisiones humanas trazables.
+
+Toda acción del operador (confirmar incidente, verificar y cuantificar necesidades con grupo beneficiario, artículo, periodo y unidad, registrar entregas con referencia única, revertir entregas sin superar el neto entregado, corregir daño a \texttt{DESCONOCIDO} para excluir fotos ficticias, o reevaluar alertas \texttt{r1.2}) exige un motivo escrito y genera una nueva revisión inmutable en la tabla \texttt{historial}, permitiendo emitir un PDF reproducible de cualquier versión histórica. No se permite cerrar un incidente con tareas o necesidades activas.
+
+\subsection{Decisiones de diseño y dificultades encontradas}
+Durante la implementación se resolvieron cinco retos técnicos relevantes: (1) la exportación ONNX de imagen presentaba dos entradas de normalización sin consumidores en el grafo Keras, corregidas y verificadas mediante paridad numérica; (2) el módulo textual mostró soporte nulo para tres clases en HumSet test, obligando a declarar métricas solo sobre clases con soporte y validar flujo local por separado; (3) la actualización de reglas textuales a \texttt{r1.2} requirió implementar el flujo \emph{Reevaluar urgencia} para elevar alertas de peligro en fichas previas sin alterar su revisión original \texttt{v1}; (4) la integración de voz en CPU exigió fijar \texttt{num\_beams=1} en producción (frente a 5 haces en GPU en el cuaderno 05), aislar el comparador experimental TF-IDF fuera de la prioridad y depurar salidas históricas del cuaderno 05 con fragmentos de audio; y (5) se documentaron las diferencias de versiones de Python entre entrenamiento (3.11 en audio, 3.14 en serie temporal) y ejecución unificada en contenedor (Python 3.12).
+
+\section{Resultados y discusión}
+La Fig.~\ref{fig:resultados} sintetiza el desempeño comparativo de las cuatro modalidades evaluadas.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{resultados_modulos.png}
+\caption{Resumen cuantitativo de los experimentos por modalidad: (a) F1 macro en validación para imagen y texto; (b) tasa de error de palabras (WER) en español peruano (OpenSLR 73) y en el conjunto controlado de prueba para audio; (c) MAE y RMSE en 2025 para serie temporal.}
+\label{fig:resultados}
+\end{figure*}
+
+\subsection{Clasificación de daño visual (Imagen)}
+La Tabla~\ref{tab:imagen} recoge las cuatro variantes en validación ($n=6\,121$). El aprendizaje por transferencia congelado (\texttt{I1}) elevó el F1 macro en +10,75 puntos porcentuales sobre la CNN propia (\texttt{I0}) con un tercio del tiempo de cómputo. El ajuste fino parcial con tasa $5\times10^{-5}$ (\texttt{I2}) alcanzó F1 macro de 0,6565 y \emph{recall} de \texttt{SEVERO} de 0,6993, superando también la variante con $10^{-5}$ (0,6338), aunque a un coste cercano a cuatro veces el tiempo de \texttt{I1}.
+
+\begin{table}[t]
+\caption{Comparación de variantes del módulo de imagen en validación ($n=6\,121$)}
+\label{tab:imagen}
+\centering
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Variante & F1 macro & Recall SEV. & Parám. entr. & Tiempo (s) \\
+\midrule
+I0 · CNN propia & 0,5090 & 0,4379 & 423\,139 & 8\,418 \\
+I1 · EfficientNetB0 cong. & 0,6165 & 0,6512 & 166\,915 & 2\,860 \\
+I2 · Fine-tuning $10^{-5}$ & 0,6338 & 0,6326 & 1\,288\,499 & 11\,458 \\
+I2 · Fine-tuning $5\times10^{-5}$ & \textbf{0,6565} & \textbf{0,6993} & 1\,288\,499 & 11\,431 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+En las 15\,651 fotografías de prueba, \texttt{I2} ($5\times10^{-5}$) obtuvo exactitud de 77,49\,\%, F1 macro de 0,6493 y \emph{recall} de \texttt{SEVERO} de 68,81\,\%. El análisis de errores revela que 273 de 3\,895 imágenes severas (7,0\,\%) fueron clasificadas como \texttt{POCO\_O\_NULO} y 942 como \texttt{LEVE} (cuya sensibilidad fue 48,0\,\%). Este error hacia severidad inferior representa un riesgo operativo si se automatizara el descarte; por ello SIRA incorpora el umbral de abstención 0,5 y permite al operador corregir el daño o marcarlo como \texttt{DESCONOCIDO}. La paridad entre Keras y ONNX sobre 66 vistas recodificadas de MEDIC presentó cero cambios de clase y una diferencia máxima de puntaje de $7{,}45\times10^{-6}$. Persiste la limitación de no contar con fotografías anotadas de construcciones de adobe o quincha en Huancayo ni verificación de autenticidad fotográfica.
+
+\subsection{Clasificación textual de necesidades (NLP)}
+En la Tabla~\ref{tab:texto}, BETO ajustado (\texttt{T2}) alcanzó F1 macro de 0,7747 en validación ($n=1\,804$), superando a TF-IDF + regresión logística (+3,60 puntos), a las variantes BOW/TF-IDF del curso y a Word2Vec Skip-gram (0,6347). BETO congelado (\texttt{T1}) quedó en 0,5949, confirmando la necesidad de adaptar las capas internas al dominio humanitario.
+
+\begin{table}[t]
+\caption{Comparación de modelos textuales en validación HumSet ($n=1\,804$)}
+\label{tab:texto}
+\centering
+\begin{tabular}{@{}lr@{}}
+\toprule
+Enfoque & F1 macro \\
+\midrule
+T0b · BOW (preprocesamiento curso) & 0,7216 \\
+T0d · BOW (preprocesamiento SIRA) & 0,7210 \\
+T0f · Word2Vec Skip-gram promedio & 0,6347 \\
+T0 · TF-IDF + regresión logística & 0,7387 \\
+T0e · TF-IDF (preprocesamiento SIRA) & 0,7472 \\
+T0c · TF-IDF (preprocesamiento curso) & 0,7484 \\
+T1 · BETO congelado & 0,5949 \\
+T2 · BETO ajustado & \textbf{0,7747} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+En HumSet test ($n=1\,381$), \texttt{T2} logró F1 macro de 0,8624 y F1 micro de 0,8671 sobre las cuatro categorías con soporte: \texttt{WATER} (0,854; $n=165$), \texttt{FOOD} (0,893; $n=253$), \texttt{SHELTER} (0,831; $n=196$) y \texttt{HEALTH} (0,871; $n=600$). Las clases \texttt{CLOTHING}, \texttt{RESCUE} y \texttt{OTHER} tuvieron soporte cero en esa partición y no deben considerarse evaluadas por HumSet. En la prueba local sintética ($n=61$) obtuvo F1 macro de 0,8380, F1 micro de 0,9691 y F1 de pares (categoría + intención) de 0,9746, fallando únicamente en el único ejemplo de \texttt{RESCUE}. Al tratarse de mensajes construidos sin doble anotación externa, estas cifras validan la lógica de fragmentación y reglas, pero no miden generalización a lenguaje coloquial o dialectal real.
+
+\subsection{Transcripción de voz y evaluación acústica (Audio)}
+La Tabla~\ref{tab:audio} muestra una mejora consistente al incrementar la capacidad de Whisper sobre 200 frases de hablantes peruanos no vistos de OpenSLR 73: \texttt{whisper-small} redujo el WER a 3,79\,\% frente a 10,27\,\% de \texttt{whisper-base} y 15,18\,\% de \texttt{whisper-tiny}. En las 50 grabaciones controladas de desastres (246 turnos), \texttt{whisper-small} (\texttt{num\_beams=5}) obtuvo WER de 19,63\,\% en \texttt{trainval} ($n=40$) y 11,98\,\% en \texttt{test} ($n=10$), reduciendo en más de 20 puntos porcentuales el WER del experimento anterior con \texttt{whisper-base} ajustado (32,35\,\% en \texttt{test}) y preservando 4/4 conceptos críticos definidos en la prueba de concepto. El análisis de errores mostró casos atípicos en entrenamiento (como \texttt{G36} con repeticiones que elevaron el WER a 1,713), lo que justifica la revisión auditiva obligatoria para grabaciones mayores de 30\,s.
+
+\begin{table}[t]
+\caption{Evaluación de reconocimiento automático de voz (WER)}
+\label{tab:audio}
+\centering
+\begin{tabular}{@{}llrr@{}}
+\toprule
+Conjunto & Modelo & $n$ & WER (\%) \\
+\midrule
+OpenSLR 73 (test, 4 habl.) & Whisper Tiny & 200 & 15,18 \\
+OpenSLR 73 (test, 4 habl.) & Whisper Base & 200 & 10,27 \\
+OpenSLR 73 (test, 4 habl.) & Whisper Small & 200 & \textbf{3,79} \\
+\midrule
+Controlado (test, 5 haces) & Whisper Base ajust. & 10 & 32,35 \\
+Controlado (test, 5 haces) & Whisper Small & 10 & \textbf{11,98} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+El ensayo exploratorio de diarización con WavLM coincidió en el conteo de voces en 43/50 grabaciones sin medir DER, por lo que no se integró en producción. Por su parte, el comparador experimental de urgencia TF-IDF (53 muestras) registró una F1 macro exploratoria en validación cruzada de $0{,}6803 \pm 0{,}2129$ (exactitud 0,7455) frente a 0,5699 con 50 muestras. Su alta varianza y la inclusión de 3 etiquetas externas provisionales no auditadas auditivamente motivaron mantenerlo estrictamente como campo informativo sin efecto sobre la prioridad. Sigue pendiente medir la caída de F1 en BETO al comparar transcripciones humanas frente a ASR en CPU (\texttt{num\_beams=1}).
+
+\subsection{Pronóstico histórico de precipitación (Serie temporal)}
+En validación de 2024 ($n=8\,779$), \texttt{GRU-48} alcanzó MAE de 0,5709\,mm, superando ligeramente a \texttt{GRU-72} (0,5714\,mm), \texttt{GRU-24} (0,5719\,mm) y las variantes LSTM (0,5784--0,5852\,mm). En la prueba independiente de 2025 ($n=8\,755$; Tabla~\ref{tab:lluvia}), \texttt{GRU-48} redujo el MAE en 54,4\,\% frente a persistencia y en 26,4\,\% frente a la mediana estacional, con paridad ONNX máxima de $1{,}91\times10^{-6}$\,mm.
+
+\begin{table}[t]
+\caption{Pronóstico de precipitación acumulada en 6\,h (prueba 2025, $n=8\,755$)}
+\label{tab:lluvia}
+\centering
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Método & MAE (mm) & RMSE (mm) & Aciertos & Falsas \\
+\midrule
+Cero & 1,235 & 2,049 & 0 & 0 \\
+Persistencia & 1,204 & 1,827 & 40 & 258 \\
+Mediana mes/hora & 0,746 & 1,280 & 0 & 0 \\
+GRU-48 & \textbf{0,549} & \textbf{0,974} & 27 & 21 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Sin embargo, de las 298 ventanas de precipitación alta ($\ge 5{,}4$\,mm), la GRU detectó únicamente 27 (\emph{recall} de 9,06\,\%) con 21 falsas señales y sesgo negativo en meses húmedos (febrero alcanzó MAE de 1,171\,mm y sesgo de $-0{,}640$\,mm). Este hallazgo crítico demuestra que un bajo error promedio puede ocultar subestimación severa de eventos extremos; en consecuencia, SIRA muestra los 3,94\,mm del corte histórico (frente a 4,8\,mm observados en ERA5) únicamente como contexto y mantiene desactivada la regla \texttt{R08}.
+
+\subsection{Integración multimodal, latencias y verificación}
+Las mediciones unitarias de inferencia en CPU (ONNX Runtime) arrojaron medianas de 14,24\,ms (p95: 17,58\,ms; $n=50$) en imagen, 35,19\,ms (p95: 38,94\,ms; $n=30$) en texto y 0,187\,ms (p95: 0,377\,ms; $n=100$) en serie temporal. El ensayo técnico de integración (\texttt{evaluacion/piloto.py}) con 20 casos sintéticos ejecutados bajo 4 clientes concurrentes en una laptop Windows (16\,GB RAM, Docker) registró mediana de 1\,086\,ms y p95 de 1\,188\,ms incluyendo sondeo cada 150\,ms.
+
+Tras incorporar Whisper Small en CPU, las pruebas integrales con las cuatro modalidades activas confirmaron que un reporte multimodal vía HTTPS (texto, foto, ubicación y audio WAV sintético, folio \texttt{I-010}) fue recibido en 1,37\,s y completó el análisis de las cuatro modalidades en 25,44\,s, distinguiendo correctamente agua recibida y alojamiento solicitado en el audio frente a alimentos en el escrito. Dos envíos adicionales en formato WebM con voz sola finalizaron en 31,28\,s y 18,49\,s con transcripción exacta. En conjunto, la suite automatizada de unidad e integración sobre PostgreSQL/PostGIS verificó 67 pruebas que cubren idempotencia, control de roles, transiciones de necesidades, entregas parciales y reversiones, rechazo de cierres prematuros, conversión de cinco formatos de audio, reglas \texttt{r1.2} de peligro y generación reproducible del informe PDF. Al no existir aún un ensayo controlado doble ciego con operadores, la discusión sostiene validez técnica y trazabilidad, pero no superioridad operacional demostrada.
+
+\section{Despliegue}
+El despliegue reproducible se orquesta con Docker Compose (\texttt{compose.yaml}) integrando tres servicios: \texttt{db} (PostgreSQL 16 con PostGIS), \texttt{api} (FastAPI sirviendo el paquete compilado de React y la especificación OpenAPI en \texttt{/docs}) y \texttt{worker} (inferencia en CPU). El lanzador \texttt{Iniciar SIRA.cmd} (o \texttt{python infra/sira.py}) descarga automáticamente en el primer arranque los tres paquetes ONNX desde GitHub Releases y los diez archivos de \texttt{openai/whisper-small} desde Hugging Face, verificando cada huella SHA-256 antes de activar los servicios. El acceso local de operador se autentica mediante un código efímero de un solo uso o mediante la clave privada almacenada en \texttt{.env}.
+
+Para demostraciones con dispositivos externos en aula usando datos ficticios, \texttt{Enlace de defensa.cmd} levanta un perfil temporal con Cloudflare Tunnel y un proxy inverso Nginx (\texttt{infra/publico.conf}) que expone exclusivamente el formulario \texttt{/reportar}, los recursos estáticos, \texttt{/api/v1/salud}, el registro de reportes y las consultas o aclaraciones protegidas por \texttt{X-Acuse}, bloqueando todo acceso externo al panel de operadores y sesiones. La Tabla~\ref{tab:endpoints} resume los endpoints principales y la Tabla~\ref{tab:mlops} documenta la trazabilidad MLOps.
+
+\begin{table}[t]
+\caption{Principales endpoints documentados en OpenAPI (\texttt{/docs})}
+\label{tab:endpoints}
+\centering
+\begin{tabular}{@{}llp{3.45cm}@{}}
+\toprule
+Método & Ruta (\texttt{/api/v1/...}) & Función y control \\
+\midrule
+\texttt{GET} & \texttt{/salud}, \texttt{/versiones} & Latido de API, worker y 4 modelos \\
+\texttt{POST} & \texttt{/sesion} & Autenticación supervisor/operador \\
+\texttt{POST} & \texttt{/reportes} & Registro multimodal idempotente \\
+\texttt{GET} & \texttt{/reportes/\{uid\}} & Estado y resumen inicial (\texttt{X-Acuse}) \\
+\texttt{POST} & \texttt{/reportes/\{uid\}/aclaraciones} & Aclaración adicional con acuse \\
+\texttt{GET} & \texttt{/incidentes}, \texttt{/\{uid\}} & Bandeja priorizada, historial, \texttt{R04} \\
+\texttt{POST} & \texttt{/incidentes/\{uid\}/revisiones} & Transiciones, voz, corrección, unión \\
+\texttt{PATCH} & \texttt{/tareas/\{uid\}}, \texttt{/necesidades/\{uid\}} & Asignación, verificación y saldos \\
+\texttt{POST} & \texttt{/necesidades/\{uid\}/atenciones} & Entregas y reversiones auditadas \\
+\texttt{GET} & \texttt{/incidentes/\{uid\}/informe} & PDF reproducible por versión \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\caption{Registro MLOps de artefactos y ejecuciones (v1.0.0)}
+\label{tab:mlops}
+\centering
+\begin{tabular}{@{}llll@{}}
+\toprule
+Módulo & Formato & Run MLflow / Rev. & Verificación \\
+\midrule
+Imagen & ONNX & \texttt{3c00babf...3a5b} & SHA-256 Release \\
+Texto & ONNX & \texttt{c34f0b02...d28f} & SHA-256 Release \\
+Serie temp. & ONNX & \texttt{055ca34b...ba90} & SHA-256 Release \\
+Audio & safetensors & \texttt{973afd24...6b4d} & SHA-256 HF (10 arch.) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Conclusiones y trabajo futuro}
+SIRA demostró la factibilidad técnica de integrar cuatro modalidades (imagen, texto, audio y serie temporal) en una aplicación web reproducible con motor de reglas interpretable y trazabilidad auditable. Los resultados evidenciaron que el aprendizaje por transferencia y el ajuste fino mejoran sustancialmente las líneas base en visión (EfficientNetB0) y lenguaje (BETO), mientras que Whisper Small logra transcripciones precisas en español peruano (WER 3,79\,\% en OpenSLR 73 y 11,98\,\% en reportes controlados) que se acoplan de forma limpia con BETO bajo control humano. Al mismo tiempo, el análisis crítico identificó riesgos reales que impiden delegar decisiones críticas a modelos aislados: 273 fotos severas clasificadas como daño nulo, ausencia de soporte para tres categorías en HumSet test, alta varianza en el clasificador experimental de urgencia por voz y sensibilidad de apenas 9,06\,\% ante lluvias extremas en la GRU.
+
+En consecuencia, la respuesta a la pregunta de investigación es técnica y parcialmente afirmativa: el sistema organiza evidencia heterogénea, evita suponer ausencia de daño mediante intervalos \texttt{[P\_min, P\_max]} y \texttt{PV}, y protege la contabilidad de entregas; no obstante, comprobar si reduce tiempo y omisiones frente al registro manual requiere una evaluación empírica con operadores.
+
+Como trabajo futuro fundamentado en los errores observados se propone: (1) construir una muestra local autorizada de fotografías y reportes de Huancayo con doble anotación independiente para evaluar la brecha de dominio en construcciones locales y dialecto; (2) incorporar mapas de activación Grad-CAM y calibración de probabilidades en visión antes de ajustar el umbral de abstención; (3) ejecutar la evaluación comparativa F1 manual frente a ASR con \texttt{modulos/texto/evaluar\_audio.py} sobre grabaciones con ruido real y consentimiento verificado; (4) explorar funciones de pérdida ponderadas para eventos extremos y múltiples estaciones meteorológicas antes de activar el factor $M$; y (5) llevar a cabo el ensayo cruzado de dos lotes con operadores siguiendo el protocolo de \texttt{evaluacion/README.md}.
+
+\section{Referencias bibliográficas}
+\begingroup
+\footnotesize
+\newcommand{\apa}[1]{\par\hangindent=1.4em\hangafter=1\noindent #1\par\smallskip}
+
+\apa{Alam, F., Alam, T., Hasan, M. A., Hasnat, A., Imran, M., \& Ofli, F. (2023). MEDIC: A multi-task learning dataset for disaster image classification. \emph{Neural Computing and Applications}, 35(3), 2609--2632. \url{https://doi.org/10.1007/s00521-022-07717-0}}
+
+\apa{Cañete, J., Chaperon, G., Fuentes, R., Ho, J.-H., Kang, H., \& Pérez, J. (2020). Spanish pre-trained BERT model and evaluation data. En \emph{Proceedings of the Practical Machine Learning for Developing Countries Workshop (ICLR 2020)}. \url{https://huggingface.co/dccuchile/bert-base-spanish-wwm-cased}}
+
+\apa{Cho, K., van Merriënboer, B., Gulcehre, C., Bahdanau, D., Bougares, F., Schwenk, H., \& Bengio, Y. (2014). Learning phrase representations using RNN encoder--decoder for statistical machine translation. En \emph{Proceedings of the 2014 Conference on Empirical Methods in Natural Language Processing (EMNLP)} (pp. 1724--1734). Association for Computational Linguistics. \url{https://doi.org/10.3115/v1/D14-1179}}
+
+\apa{Devlin, J., Chang, M.-W., Lee, K., \& Toutanova, K. (2019). BERT: Pre-training of deep bidirectional transformers for language understanding. En \emph{Proceedings of the 2019 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies (NAACL-HLT)} (pp. 4171--4186). Association for Computational Linguistics. \url{https://doi.org/10.18653/v1/N19-1423}}
+
+\apa{FastAPI. (s.f.). \emph{FastAPI framework, high performance, easy to learn, fast to code, ready for production}. \url{https://fastapi.tiangolo.com/}}
+
+\apa{Fekih, S., Tamagnone, N., Minixhofer, B., Shrestha, R., Contla, X., Oglethorpe, E., \& Rekabsaz, N. (2022). HumSet: Dataset of multilingual information extraction and classification for humanitarian crises response. En \emph{Findings of the Association for Computational Linguistics: EMNLP 2022} (pp. 4379--4389). Association for Computational Linguistics. \url{https://doi.org/10.18653/v1/2022.findings-emnlp.321}}
+
+\apa{Guevara-Rukoz, A., Demirsahin, I., He, F., Chu, S.-H. C., Sarin, S., Pipatsrisawat, K., Gutkin, A., Butryna, A., \& Kjartansson, O. (2020). Crowdsourcing Latin American Spanish for low-resource text-to-speech. En \emph{Proceedings of the 12th Language Resources and Evaluation Conference (LREC 2020)} (pp. 6504--6513). OpenSLR 73. \url{https://www.openslr.org/73/}}
+
+\apa{Hyndman, R. J., \& Athanasopoulos, G. (2021). \emph{Forecasting: Principles and practice} (3.\textsuperscript{a} ed.). OTexts. \url{https://otexts.com/fpp3/}}
+
+\apa{Instituto Nacional de Defensa Civil [INDECI]. (2024). \emph{Lineamientos para la Evaluación de Daños y Análisis de Necesidades (EDAN)} (Resolución Ministerial N.\textsuperscript{o}\,324-2023-PCM). Plataforma Digital Única del Estado Peruano.}
+
+\apa{Instituto Nacional de Defensa Civil [INDECI]. (2025, 20 de noviembre). \emph{Reporte complementario N.\textsuperscript{o}\,12231: Lluvias intensas en el distrito de El Tambo, Junín}. Centro de Operaciones de Emergencia Nacional.}
+
+\apa{Ioffe, S., \& Szegedy, C. (2015). Batch normalization: Accelerating deep network training by reducing internal covariate shift. En \emph{Proceedings of the 32nd International Conference on Machine Learning (PMLR)}, 37, 448--456.}
+
+\apa{Microsoft. (s.f.). \emph{ONNX Runtime documentation}. \url{https://onnxruntime.ai/docs/}}
+
+\apa{MLflow. (s.f.). \emph{MLflow Tracking documentation}. \url{https://mlflow.org/docs/latest/ml/tracking/}}
+
+\apa{Open-Meteo. (s.f.). \emph{Historical weather API: ERA5 reanalysis} [Licencia CC BY 4.0]. \url{https://open-meteo.com/en/docs/historical-weather-api}}
+
+\apa{PostGIS Project. (s.f.). \emph{PostGIS spatial database extender for PostgreSQL: ST\_DWithin}. \url{https://postgis.net/docs/ST_DWithin.html}}
+
+\apa{Radford, A., Kim, J. W., Xu, T., Brockman, G., McLeavey, C., \& Sutskever, I. (2023). Robust speech recognition via large-scale weak supervision. En \emph{Proceedings of the 40th International Conference on Machine Learning (PMLR)}, 202, 28492--28518. \url{https://huggingface.co/openai/whisper-small}}
+
+\apa{Tan, M., \& Le, Q. V. (2019). EfficientNet: Rethinking model scaling for convolutional neural networks. En \emph{Proceedings of the 36th International Conference on Machine Learning (PMLR)}, 97, 6105--6114. \url{https://proceedings.mlr.press/v97/tan19a.html}}
+\endgroup
+
+\section{Anexos}
+\subsection{Enlaces de reproducibilidad}
+\begin{itemize}
+\item \textbf{Repositorio oficial en GitHub:} \url{https://github.com/AntonyRMV26/FINAL---INGENIER-A-DEL-CONOCIMIENTO}
+\item \textbf{Proyecto Overleaf (acceso de lectura):} \url{https://www.overleaf.com/project/6b21b287b0221aab1960bf26/share#371f6c032eac16721aa11fabe5fb842ea3fcc940d5a45707} (actualizar con la fuente pública \texttt{informe/main.tex} de este repositorio).
+\item \textbf{Manual detallado de usuario:} \texttt{MANUAL\_USUARIO.md} en la raíz del \repo.
+\item \textbf{Cuadernos reproducibles (Google Colab / Jupyter):}
+  \begin{itemize}
+  \item Imagen (Jhordan): \texttt{modulos/imagen/entrenamiento.ipynb}
+  \item Texto (Polmar): \texttt{modulos/texto/entrenamiento.ipynb}
+  \item Audio (Bill): \texttt{modulos/audio/notebooks/01\_preparacion\_audio.ipynb}, \texttt{02\_transcripcion\_whisper\_slr73.ipynb}, \texttt{05\_transcripcion\_whisper\_turnos\_roles.ipynb} y \texttt{07\_evaluacion\_rubricas\_bill.ipynb}
+  \item Serie temporal (Antony): \texttt{modulos/serie\_temporal/entrenamiento.ipynb}
+  \end{itemize}
+\end{itemize}
+
+\subsection{Capturas de la aplicación y de la API REST}
+Las Figs.~\ref{fig:panel}, \ref{fig:turno} y \ref{fig:api} muestran el panel de operadores con bandeja priorizada y mapa Leaflet, la vista de seguimiento de tareas y cobertura por grupo beneficiario, y los contratos HTTP publicados en OpenAPI.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{panel.png}
+\caption{Panel de incidentes de SIRA en Huancayo con bandeja priorizada, filtros interactivos, lluvia histórica de 6\,h y cartografía de OpenStreetMap.}
+\label{fig:panel}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{turno.png}
+\caption{Vista de seguimiento de tareas operativas y control de cobertura por grupo beneficiario y unidad.}
+\label{fig:turno}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{api.png}
+\caption{Documentación interactiva OpenAPI 3.1 (\texttt{/docs}) de los contratos REST de SIRA.}
+\label{fig:api}
+\end{figure}
+
+\end{document}

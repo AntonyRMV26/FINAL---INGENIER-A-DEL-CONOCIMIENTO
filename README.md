@@ -2,6 +2,11 @@
 
 Prototipo académico de revisión de incidentes. La aplicación recibe mensajes escritos, notas de voz y fotografías, estima necesidades y daño visible y muestra el contexto histórico de lluvia. El operador registra sus decisiones con un motivo. No se atienden emergencias reales.
 
+## Documentación principal
+
+- [Manual detallado de usuario](MANUAL_USUARIO.md): guía paso a paso para usar y entender el formulario ciudadano (`/reportar`), el panel de operadores, las reglas `r1`/`r1.2`, la contabilidad de entregas y el despliegue.
+- [Informe de investigación en LaTeX (IEEE Conference)](informe/main.tex): documento académico completo con las cuatro modalidades, resultados experimentales, despliegue, referencias APA 7.ª edición y figuras en [`informe/`](informe/README.md).
+
 ## Iniciar en Windows
 
 1. Instala Python 3.12 y abre Docker Desktop con contenedores Linux.
