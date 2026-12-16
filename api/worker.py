@@ -1,21 +1,26 @@
 """Un proceso de CPU por instalación. Cola persistente con recuperación tras interrupción."""
 
+import hashlib
 import json
 import logging
+import threading
 import time
 from datetime import datetime
 from importlib import import_module
 
 from .core import CORTE, MEDIA, MOD, NOMBRES, Jsonb, db, guardar, preparar
-from .reglas import calcular
+from .reglas import calcular, textos_de
+from .voz import conflictos
 
 log = logging.getLogger("sira")
-VERSIONES = {"audio": "PENDIENTE"}
+VERSIONES = {}
 CARGADOS = {}
 
 
 def cargar():
-    for nombre in ["texto", "imagen", "serie_temporal"]:
+    for nombre in ["texto", "imagen", "serie_temporal", "audio"]:
+        if nombre in CARGADOS:
+            continue
         try:
             ruta = MOD / nombre
             modulo = import_module("modulos." + nombre + ".inferencia")
@@ -51,6 +56,18 @@ def analizar(r, clima):
         "imagen",
         {"entrada_id": uid, "ruta": str(MEDIA / r["foto"])} if r["foto"] else None,
     )
+    a = ejecutar("audio", None)
+    if r.get("audio"):
+        from modulos.audio.src.contrato_audio import adaptar_a_polmar
+
+        aid = uid + "-voz"
+        ruta = MEDIA / r["audio"]
+        a = ejecutar("audio", {"entrada_id": aid, "ruta": str(ruta), "idioma": "es"})
+        a.update(entrada_id=aid, revision_texto=1)
+        if ruta.is_file():
+            a["sha256"] = hashlib.sha256(ruta.read_bytes()).hexdigest()
+        if a["estado"] == "OK":
+            a["analisis"] = ejecutar("texto", adaptar_a_polmar(a, aid, uid))
     lat, lon = m.get("lat"), m.get("lon")
     cubre = lat is not None and abs(lat + 12) <= 0.125 and abs(lon + 75.25) <= 0.125
     lluvia = (
@@ -61,9 +78,11 @@ def analizar(r, clima):
             "avisos": ["FUERA_COBERTURA" if lat is not None else "SIN_PUNTO"],
         }
     )
-    texto = t.get("resultado") or {}
+    modelos = {"texto": t, "imagen": i, "serie_temporal": lluvia, "audio": a}
+    textos = textos_de({"modelos": modelos})
     codigos = dict.fromkeys(
         n["codigo"]
+        for texto in textos
         for n in texto.get("necesidades", [])
         if n["intencion"] == "SOLICITA"
     )
@@ -76,7 +95,11 @@ def analizar(r, clima):
     def tarea(regla, descripcion):
         tareas.append({"regla": regla, "descripcion": descripcion, "resuelta": False})
 
-    if texto.get("peligro_mencionado"):
+    if r.get("audio") and a["estado"] != "OK":
+        tarea("VOZ", "Escuchar la grabación y verificar la transcripción con la fuente")
+    if conflictos({"modelos": modelos}):
+        tarea("R05", "Contrastar las intenciones incompatibles del reporte")
+    if any(texto.get("peligro_mencionado") for texto in textos):
         tarea("R01", "Revisar de inmediato la mención de peligro")
     if (
         i["estado"] == "OK"
@@ -89,6 +112,8 @@ def analizar(r, clima):
     enviados = (
         ([t] if m.get("texto") else [])
         + ([i] if r["foto"] else [])
+        + ([a] if r.get("audio") else [])
+        + ([a["analisis"]] if a.get("analisis") else [])
         + ([lluvia] if cubre else [])
     )
     if any(d["estado"] != "OK" for d in enviados) or lat is not None and not cubre:
@@ -105,13 +130,9 @@ def analizar(r, clima):
         "situacion": "PROPUESTO",
         "meta": m,
         "foto": bool(r["foto"]),
+        "audio": bool(r.get("audio")),
         "recibido": r["recibido"].isoformat(),
-        "modelos": {
-            "texto": t,
-            "imagen": i,
-            "serie_temporal": lluvia,
-            "audio": {"estado": "PENDIENTE"},
-        },
+        "modelos": modelos,
         "versiones": VERSIONES,
         "necesidades": necesidades,
         "tareas": tareas,
@@ -139,24 +160,32 @@ def tomar():
              ORDER BY recibido FOR UPDATE SKIP LOCKED LIMIT 1) RETURNING *""").fetchone()
 
 
-def main():
-    preparar()
-    cargar()
-    ventana = json.loads(
-        (MOD / "serie_temporal/ejemplos/entrada.json").read_text("utf8")
-    )
-    assert ventana["corte"] == CORTE
-    clima = ejecutar("serie_temporal", ventana)
-    latido = 0
+def mantener_latido(clima):
     while True:
-        if time.monotonic() >= latido:
+        try:
             with db() as c:
                 c.execute(
                     """INSERT INTO servicio VALUES ('worker',%s,now())
                          ON CONFLICT(nombre) DO UPDATE SET detalle=excluded.detalle,latido=now()""",
                     (Jsonb({"versiones": VERSIONES, "clima": clima}),),
                 )
-            latido = time.monotonic() + 10
+        except Exception:
+            log.exception("No se pudo registrar el estado del trabajador")
+        time.sleep(10)
+
+
+def main():
+    preparar()
+    with db() as c:
+        c.execute("DELETE FROM servicio WHERE nombre='worker'")
+    cargar()
+    ventana = json.loads(
+        (MOD / "serie_temporal/ejemplos/entrada.json").read_text("utf8")
+    )
+    assert ventana["corte"] == CORTE
+    clima = ejecutar("serie_temporal", ventana)
+    threading.Thread(target=mantener_latido, args=(clima,), daemon=True).start()
+    while True:
         r = tomar()
         if not r:
             time.sleep(1)

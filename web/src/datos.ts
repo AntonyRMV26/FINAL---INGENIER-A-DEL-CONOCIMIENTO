@@ -20,7 +20,13 @@ type Necesidad = {
 type Salida = {
   estado: string;
   avisos: string[];
+  analisis?: Salida;
+  revision_texto?: number;
+  correccion?: { texto: string; autor: string; motivo: string };
   resultado?: {
+    transcripcion?: string;
+    duracion_s?: number;
+    urgencia_experimental?: string;
     severidad?: string;
     urgencia?: string;
     acumulado_mm?: number;
@@ -34,6 +40,7 @@ export type Ficha = {
   situacion: string;
   estado: string;
   foto: boolean;
+  audio?: boolean;
   recibido: string;
   corte: string;
   meta: {
@@ -120,6 +127,10 @@ export const post = (body: unknown) => ({
 });
 export const folio = (f: Ficha) => "I-" + String(f.numero).padStart(3, "0");
 export const nombre = (f: Ficha) => f.meta.referencia || "Ubicación pendiente";
+export const transcripcion = (f: Ficha) =>
+  f.modelos.audio?.correccion?.texto ||
+  f.modelos.audio?.resultado?.transcripcion ||
+  "";
 export const hora = (f: Ficha) =>
   new Date(f.meta.hora || f.recibido).toLocaleTimeString("es-PE", {
     hour: "2-digit",

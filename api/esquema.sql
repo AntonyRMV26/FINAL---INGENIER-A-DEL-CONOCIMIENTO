@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS reportes (
 CREATE INDEX IF NOT EXISTS puntos ON reportes USING gist(punto);
 CREATE INDEX IF NOT EXISTS cola ON reportes(estado,recibido);
 ALTER TABLE reportes ADD COLUMN IF NOT EXISTS vinculo uuid REFERENCES reportes(id);
+ALTER TABLE reportes ADD COLUMN IF NOT EXISTS audio text;
 CREATE INDEX IF NOT EXISTS vinculados ON reportes(vinculo);
 CREATE TABLE IF NOT EXISTS personal(
  nombre text PRIMARY KEY, firma text UNIQUE NOT NULL, activo boolean NOT NULL DEFAULT true,

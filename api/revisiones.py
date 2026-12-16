@@ -32,6 +32,7 @@ class Revision(BaseModel):
         "separar",
         "independiente",
         "corregir",
+        "transcribir",
         "ubicar",
         "agregar",
         "seguimiento",
@@ -39,6 +40,7 @@ class Revision(BaseModel):
         "ignorar",
     ]
     codigo: str = Field(default="", max_length=100)
+    transcripcion: str = Field(default="", max_length=4000)
     cantidad: int | None = Field(default=None, ge=1, le=10000000)
     unidad: str = Field(default="", max_length=30)
     grupo: str = Field(default="", max_length=90)

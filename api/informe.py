@@ -43,6 +43,28 @@ def generar(f, autor, motivo):
             y -= 17
         y -= 5
 
+    def voz(fuente):
+        if not fuente.get("audio"):
+            return
+        a = fuente["modelos"]["audio"]
+        res = a.get("resultado") or {}
+        linea(
+            f"Voz · Whisper ({a['estado']}) / "
+            + (res.get("transcripcion") or "Sin transcripción automática")
+        )
+        if a.get("correccion"):
+            rev = a["correccion"]
+            linea(
+                f"Transcripción v{a['revision_texto']} por {rev['autor']} / {rev['texto']} · {rev['motivo']}"
+            )
+        analisis = a.get("analisis", {}).get("resultado") or {}
+        for n in analisis.get("necesidades", []):
+            linea(f"BETO sobre voz / {n['codigo']} · {n['intencion']}")
+        if res.get("urgencia_experimental"):
+            linea(
+                f"TF-IDF experimental sobre el original / {res['urgencia_experimental']}. Sin efecto en prioridad."
+            )
+
     pagina()
     p, m = f["prioridad"], f["meta"]
     linea(f"Incidente {f['numero']:03}  /  {f['situacion']}  /  {p['visible']}", True)
@@ -51,7 +73,8 @@ def generar(f, autor, motivo):
         f"Escenario histórico al {f['corte']} (Lima). {1 + len(f.get('fuentes', []))} reporte(s)."
     )
     linea(m.get("referencia") or "Referencia pendiente")
-    linea(m.get("texto") or "Reporte fotográfico sin texto.")
+    linea(m.get("texto") or "Sin mensaje escrito.")
+    voz(f)
     linea("Evaluación automática y revisión humana", True)
     linea(
         f"Reglas r1. Banda calculada {p['nivel']}. Intervalo {p['min']:.1f} a {p['max']:.1f} sobre 100."
@@ -74,8 +97,9 @@ def generar(f, autor, motivo):
         linea(f"{k} ({f['versiones'][k]})   /   {r['estado']}   {valor}")
     for fuente in f.get("fuentes", []):
         linea(
-            f"Fuente I-{fuente['numero']:03} / {fuente['meta']['referencia']} / {fuente['meta']['texto'] or 'Fotografía'}"
+            f"Fuente I-{fuente['numero']:03} / {fuente['meta']['referencia']} / {fuente['meta']['texto'] or 'Sin mensaje escrito'}"
         )
+        voz(fuente)
     for nota in f.get("notas", []):
         linea("Aclaración: " + nota["texto"])
     if f.get("correccion"):

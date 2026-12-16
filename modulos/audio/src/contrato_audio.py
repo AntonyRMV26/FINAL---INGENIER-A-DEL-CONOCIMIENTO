@@ -5,7 +5,6 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-import soundfile as sf
 
 SAMPLE_RATE = 16_000
 CHUNK_LENGTH_S = 30
@@ -91,6 +90,7 @@ def predecir_entrada(
         return _error_audio(f"No se encontró el archivo de audio: {entrada['ruta']}")
 
     try:
+        import soundfile as sf
         info = sf.info(audio_path)
         if (
             info.format != "WAV"
@@ -247,7 +247,8 @@ def crear_revision_humana(
         "reporte_id": reporte_id,
         "texto": texto_corregido.strip(),
         "idioma": "es",
-        "origen": "CORRECCION_HUMANA",
+        "origen": "TRANSCRIPCION",
+        "revision_humana": True,
     }
 
 

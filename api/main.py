@@ -32,6 +32,7 @@ from .revisiones import Revision, aplicar, exige, presentar, tarea
 from .equipo import ADMIN, firma, identificar, operador, rutas, supervisor
 from .vinculos import asociar
 from .reglas import calcular
+from .voz import normalizar_audio, revisar_voz
 
 
 @asynccontextmanager
@@ -53,8 +54,8 @@ api = APIRouter(prefix="/api/v1")
 
 @app.middleware("http")
 async def limites(request: Request, siguiente):
-    if int(request.headers.get("content-length", 0)) > 9 * 1024**2:
-        return error(request, HTTPException(413, "El envío supera 9 MiB"))
+    if int(request.headers.get("content-length", 0)) > 21 * 1024**2:
+        return error(request, HTTPException(413, "El envío supera 21 MiB"))
     if (
         request.method != "GET"
         and request.headers.get("sec-fetch-site") == "cross-site"
@@ -138,11 +139,20 @@ def salir(request: Request):
 def salud(request: Request):
     with db() as c:
         s = c.execute(
-            "SELECT latido>now()-interval '45 seconds' AS activo FROM servicio WHERE nombre='worker'"
+            "SELECT latido>now()-interval '45 seconds' AS activo,detalle FROM servicio WHERE nombre='worker'"
         ).fetchone()
         return {
             "api": True,
             "worker": bool(s and s["activo"]),
+            "modelos": bool(
+                s
+                and s["activo"]
+                and all(
+                    s["detalle"].get("versiones", {}).get(k)
+                    not in (None, "PENDIENTE", "ERROR")
+                    for k in ("audio", "imagen", "texto", "serie_temporal")
+                )
+            ),
             "operador": bool(identificar(request)),
         }
 
@@ -208,44 +218,64 @@ def registrar(
     audio: UploadFile | None = None,
     idempotency_key: UUID = Header(...),
 ):
-    """Enviar meta JSON, foto opcional y un UUID nuevo en Idempotency-Key. Conservar el acuse."""
-    if audio:
-        raise HTTPException(422, "Audio pendiente de integración. Envía texto o foto")
+    """Enviar meta JSON, foto o audio opcionales y un UUID nuevo en Idempotency-Key. Conservar el acuse."""
     try:
         datos = Meta.model_validate_json(meta)
     except ValidationError:
         raise HTTPException(422, "Revisa el texto, la ubicación o la zona horaria")
-    if (datos.lat is None) != (datos.lon is None) or not (datos.texto.strip() or foto):
+    if (datos.lat is None) != (datos.lon is None) or not (
+        datos.texto.strip() or foto or audio
+    ):
         raise HTTPException(
-            422, "Envía texto o foto y, si marcas un punto, ambas coordenadas"
+            422, "Envía texto, foto o voz y, si marcas un punto, ambas coordenadas"
         )
     imagen = validar_foto(foto)
+    voz = normalizar_audio(audio)
     m = datos.model_dump(mode="json")
     huella = hashlib.sha256(
-        json.dumps(m, sort_keys=True).encode() + (imagen or b"")
+        json.dumps(m, sort_keys=True).encode()
+        + (imagen or b"")
+        + (hashlib.sha256(voz).digest() if voz else b"")
     ).hexdigest()
     uid = uuid4()
     nombre = str(uid) + ".jpg" if imagen else None
+    grabacion = str(uid) + ".wav" if voz else None
     with db() as c:
         inserted = c.execute(
-            """INSERT INTO reportes (id,clave,huella,meta,foto,punto)
-            VALUES (%s,%s,%s,%s,%s,ST_SetSRID(ST_MakePoint(%s,%s),4326)::geography)
-            ON CONFLICT(clave) DO NOTHING RETURNING id""",
-            (uid, str(idempotency_key), huella, Jsonb(m), nombre, datos.lon, datos.lat),
+            """INSERT INTO reportes (id,clave,huella,meta,foto,audio,punto)
+            VALUES (%s,%s,%s,%s,%s,%s,ST_SetSRID(ST_MakePoint(%s,%s),4326)::geography)
+            ON CONFLICT(clave) DO NOTHING RETURNING id,numero""",
+            (
+                uid,
+                str(idempotency_key),
+                huella,
+                Jsonb(m),
+                nombre,
+                grabacion,
+                datos.lon,
+                datos.lat,
+            ),
         ).fetchone()
         if not inserted:
             previo = c.execute(
-                "SELECT id,huella FROM reportes WHERE clave=%s", (str(idempotency_key),)
+                "SELECT id,huella,numero FROM reportes WHERE clave=%s",
+                (str(idempotency_key),),
             ).fetchone()
             if previo["huella"] != huella:
                 raise HTTPException(
                     409, "La clave de envío ya se usó para otro contenido"
                 )
             uid = previo["id"]
-        elif imagen:
-            (MEDIA / nombre).write_bytes(imagen)
+            numero = previo["numero"]
+        else:
+            numero = inserted["numero"]
+            if imagen:
+                (MEDIA / nombre).write_bytes(imagen)
+            if voz:
+                (MEDIA / grabacion).write_bytes(voz)
     return {
         "id": uid,
+        "numero": numero,
         "estado": "RECIBIDO",
         "consulta": f"/api/v1/reportes/{uid}",
         "acuse": comprobante(uid),
@@ -330,6 +360,15 @@ def foto(uid: UUID, autor=Depends(operador)):
         return FileResponse(MEDIA / fila["foto"], media_type="image/jpeg")
 
 
+@api.get("/incidentes/{uid}/audio")
+def audio(uid: UUID, autor=Depends(operador)):
+    with db() as c:
+        fila = c.execute("SELECT audio FROM reportes WHERE id=%s", (uid,)).fetchone()
+        if not fila or not fila["audio"]:
+            raise HTTPException(404, "Sin nota de voz")
+        return FileResponse(MEDIA / fila["audio"], media_type="audio/wav")
+
+
 class Aclaracion(BaseModel):
     texto: str = Field(min_length=3, max_length=600)
     id: UUID
@@ -404,7 +443,8 @@ def revisar(uid: UUID, r: Revision, autor=Depends(operador)):
                 exige(
                     previa["autor"] == autor
                     and previa["incidente"] == uid
-                    and previa["solicitud"] == r.model_dump(mode="json"),
+                    and {"transcripcion": "", **previa["solicitud"]}
+                    == r.model_dump(mode="json"),
                     "La clave de operación ya se usó con otros datos",
                 )
                 return c.execute(
@@ -470,6 +510,8 @@ def revisar(uid: UUID, r: Revision, autor=Depends(operador)):
             else:
                 f.setdefault("ignorados", []).append(r.codigo)
             calcular(f)
+        elif r.accion == "transcribir":
+            revisar_voz(f, r, autor)
         else:
             aplicar(f, r, autor)
         if r.operacion:

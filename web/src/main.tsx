@@ -18,6 +18,7 @@ import {
   CloudRain,
   LocateOff,
   FileImage,
+  Mic,
   SlidersHorizontal,
   MessagesSquare,
   RefreshCw,
@@ -46,6 +47,7 @@ import {
   estados,
   hora,
   niveles,
+  transcripcion,
 } from "./datos";
 import { Turno, Cuentas } from "./Turno";
 import { Personal } from "./datos";
@@ -93,11 +95,15 @@ function App() {
   async function sesion(clave?: string) {
     try {
       if (clave) await api("/sesion", post({ clave }));
-      const s = await api<{ operador: boolean; worker: boolean }>("/salud");
+      const s = await api<{
+        operador: boolean;
+        worker: boolean;
+        modelos: boolean;
+      }>("/salud");
       if (s.operador) guardarEquipo(await api<Personal>("/equipo"));
       else guardarEquipo(undefined);
       setRol(s.operador);
-      setSalud(s.worker);
+      setSalud(s.worker && s.modelos);
       setError("");
     } catch (e) {
       setRol(false);
@@ -252,18 +258,25 @@ function Panel({
   const lista = todos.filter((f) => {
     if (filtro === "archivados" ? activo(f) : !activo(f)) return false;
     if (filtro === "sin" && f.meta.lat != null) return false;
+    if (filtro === "voz" && !(f.audio || f.fuentes?.some((x) => x.audio)))
+      return false;
     if (filtro.startsWith("P") && f.prioridad.visible !== filtro) return false;
     return [
       nombre(f),
       folio(f),
+      f.id,
+      transcripcion(f),
       f.meta.texto,
       ...f.necesidades.map((n) => n.nombre),
-      ...(f.fuentes || []).map((x) => x.meta.referencia + " " + x.meta.texto),
+      ...(f.fuentes || []).map((x) =>
+        [x.id, x.meta.referencia, x.meta.texto, transcripcion(x)].join(" "),
+      ),
     ]
       .join(" ")
       .toLowerCase()
       .includes(buscar.trim().toLowerCase());
   });
+  if (filtro === "recientes") lista.sort((a, b) => b.numero - a.numero);
   const urgentes = activos.filter((f) => f.prioridad.visible === "P1").length,
     pv = activos.filter((f) => f.prioridad.visible === "PV").length;
   const sin = activos.filter((f) => f.meta.lat == null).length;
@@ -358,6 +371,8 @@ function Panel({
                 onChange={(e) => filtrar(e.target.value)}
               >
                 <option value="activos">Todos los activos</option>
+                <option value="recientes">Más recientes</option>
+                <option value="voz">Con nota de voz</option>
                 {Object.entries(niveles).map(([k, v]) => (
                   <option key={k} value={k}>
                     {k} · {v}
@@ -395,7 +410,11 @@ function Panel({
                   Bandeja de revisión <span>{lista.length}</span>
                 </h2>
                 <small>
-                  {datos.cola ? datos.cola + " en cola" : "Por prioridad"}
+                  {datos.cola
+                    ? datos.cola + " en cola"
+                    : filtro === "recientes"
+                      ? "Por recepción"
+                      : "Por prioridad"}
                 </small>
               </div>
               <div className="filas">
@@ -415,9 +434,16 @@ function Panel({
                     </div>
                     <div className="min-w-0">
                       <h3>{nombre(f)}</h3>
-                      <p>{f.meta.texto || "Reporte fotográfico"}</p>
+                      <p>
+                        {f.meta.texto ||
+                          transcripcion(f) ||
+                          (f.audio
+                            ? "Nota de voz para revisar"
+                            : "Reporte fotográfico")}
+                      </p>
                       <aside>
                         {f.foto && <FileImage />}
+                        {f.audio && <Mic aria-label="Con audio" />}
                         {f.meta.lat == null && <LocateOff />}
                         {estados[f.situacion]}{" "}
                         {f.fuentes?.length
@@ -536,7 +562,7 @@ function Analisis({ todos, s }: { todos: Ficha[]; s?: Servicio }) {
           texto: "Texto · BETO",
           imagen: "Imagen · EfficientNetB0",
           serie_temporal: "Lluvia · GRU",
-          audio: "Audio · Whisper",
+          audio: "Voz · Whisper Small",
         }).map(([k, v]) => (
           <div key={k} className="par">
             <span>{v}</span>
@@ -545,7 +571,8 @@ function Analisis({ todos, s }: { todos: Ficha[]; s?: Servicio }) {
         ))}
         <p>
           La lluvia reproduce una ventana histórica de ERA5. Su aporte a la
-          prioridad está desactivado. Audio pendiente de integración.
+          prioridad está desactivado. BETO analiza por separado el mensaje
+          escrito y la transcripción de voz apta o revisada.
         </p>
         <a className="link" href="/docs" target="_blank">
           Documentación de la API

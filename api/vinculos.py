@@ -3,7 +3,7 @@
 from uuid import UUID
 import hashlib
 from .core import guardar, MEDIA
-from .reglas import calcular
+from .reglas import calcular, textos_de
 from .revisiones import exige, normalizar, tarea, validar_grupos
 
 
@@ -63,8 +63,11 @@ def asociar(c, uid, r, autor):
             )
         }
         fuente["revision"] = b["revision"] + 1
+        fuente["audio"] = g.get("audio", False)
+        firma = g["modelos"].get("audio", {}).get("sha256")
         fuente["repetida"] = a["huella"] == b["huella"] or any(
-            x["meta"].get("texto") == g["meta"].get("texto") and g["meta"].get("texto")
+            (x["meta"].get("texto") == g["meta"].get("texto") and g["meta"].get("texto"))
+            or (firma and x["modelos"].get("audio", {}).get("sha256") == firma)
             for x in [f, *fuentes]
         )
         if b["foto"]:
@@ -81,7 +84,7 @@ def asociar(c, uid, r, autor):
         f.setdefault("notas", []).extend(g.pop("notas", []))
         fuentes.append(fuente)
         tarea(f, "R04", "Verificar el vínculo y la identidad del grupo", origen)
-        if f["atenciones"] and g["modelos"]["texto"].get("resultado"):
+        if f["atenciones"] and textos_de(g):
             tarea(
                 f,
                 "R07",
@@ -90,10 +93,9 @@ def asociar(c, uid, r, autor):
             )
         intenciones = {}
         for x in [f, *fuentes]:
-            for n in (x["modelos"]["texto"].get("resultado") or {}).get(
-                "necesidades", []
-            ):
-                intenciones.setdefault(n["codigo"], set()).add(n["intencion"])
+            for texto in textos_de(x):
+                for n in texto.get("necesidades", []):
+                    intenciones.setdefault(n["codigo"], set()).add(n["intencion"])
         if (
             any(
                 "SOLICITA" in v and v & {"NIEGA", "RECIBIDA"}

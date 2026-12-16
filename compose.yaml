@@ -37,6 +37,7 @@ services:
       - "127.0.0.1:${SIRA_PUERTO:-8000}:8000"
     volumes:
       - archivos:/app/.sira
+      - ./modulos/texto/artefactos:/app/modulos/texto/artefactos:ro
   worker:
     <<: *base
     build:
@@ -47,6 +48,7 @@ services:
       - ./modulos/texto/artefactos:/app/modulos/texto/artefactos:ro
       - ./modulos/imagen/artefactos:/app/modulos/imagen/artefactos:ro
       - ./modulos/serie_temporal/artefactos:/app/modulos/serie_temporal/artefactos:ro
+      - ./.sira/whisper-small:/app/modulos/audio/artefactos/whisper-small:ro
 volumes:
   datos:
   archivos:

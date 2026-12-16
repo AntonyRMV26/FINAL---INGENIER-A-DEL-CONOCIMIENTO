@@ -33,9 +33,18 @@ def intervalo(factores, peligro=False, excluir=()):
     }
 
 
+def textos_de(f):
+    modelos = f["modelos"]
+    return [
+        x["resultado"]
+        for x in (modelos["texto"], modelos.get("audio", {}).get("analisis") or {})
+        if x.get("resultado")
+    ]
+
+
 def calcular(f):
     fuentes = [f, *f.get("fuentes", [])]
-    textos = [x["modelos"]["texto"].get("resultado") or {} for x in fuentes]
+    textos = [t for x in fuentes for t in textos_de(x)]
     correccion = f.get("correccion", {})
     solicitudes = [
         n for n in f["necesidades"] if n["estado"] not in ("DESCARTADA", "ATENDIDA")

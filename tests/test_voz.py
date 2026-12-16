@@ -1,0 +1,95 @@
+"""Flujo de voz en el esquema efímero de integración."""
+
+import io
+import json
+import wave
+from uuid import uuid4
+
+import pytest
+from test_sira import entorno  # noqa: F401
+
+from api import core, worker
+
+
+def wav(segundos=1, muestra=8000):
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as f:
+        f.setparams((1, 2, 16000, 0, "NONE", ""))
+        f.writeframes(muestra.to_bytes(2, "little") * 16000 * segundos)
+    return buf.getvalue()
+
+
+def enviar(cli, datos, clave=None, texto=""):
+    return cli.post(
+        "/api/v1/reportes",
+        data={"meta": json.dumps({"texto": texto})},
+        files={"audio": ("voz.wav", datos, "audio/wav")},
+        headers={"Idempotency-Key": str(clave or uuid4())},
+    )
+
+
+def test_limites_y_silencio(entorno):  # noqa: F811
+    assert enviar(entorno, b"falso").status_code == 422
+    assert enviar(entorno, wav(61)).status_code == 413
+    assert enviar(entorno, b"x" * (12 * 1024**2 + 1)).status_code == 413
+    k = uuid4()
+    r = enviar(entorno, wav(muestra=0), k)
+    assert r.status_code == 202
+    reintento = enviar(entorno, wav(muestra=0), k).json()
+    assert reintento["id"] == r.json()["id"]
+    assert reintento["numero"] == r.json()["numero"]
+    assert enviar(entorno, wav(), k).status_code == 409
+    worker.cargar()
+    assert worker.VERSIONES["audio"] == "1.0.0"
+    f = worker.analizar(worker.tomar(), {})
+    assert f["modelos"]["audio"]["avisos"] == ["SIN_VOZ"]
+    assert not f["necesidades"] and "analisis" not in f["modelos"]["audio"]
+
+
+@pytest.mark.parametrize("duracion", [1, 31])
+def test_voz_y_revision(entorno, monkeypatch, duracion):  # noqa: F811
+    worker.cargar()
+    modulo, (_, comparador) = worker.CARGADOS["audio"]
+    assert comparador is not None
+    original = "Ya recibimos agua. Falta alojamiento."
+    monkeypatch.setitem(
+        worker.CARGADOS, "audio", (modulo, (lambda *a, **k: original, comparador))
+    )
+    resp = enviar(entorno, wav(duracion), texto="Necesitamos agua.")
+    ruta = "/api/v1/incidentes/" + resp.json()["id"]
+    assert entorno.get(ruta + "/audio").status_code == 403
+    r = worker.tomar()
+    f = worker.analizar(r, {})
+    a = f["modelos"]["audio"]
+    if duracion > 30:
+        assert a["estado"] == "REVISAR" and "analisis" not in a
+        assert {n["codigo"] for n in f["necesidades"]} == {"WATER"}
+    else:
+        assert a["analisis"]["resultado"]["necesidades"]
+        assert a["resultado"]["urgencia_experimental"]
+        assert {n["codigo"] for n in f["necesidades"]} == {"SHELTER", "WATER"}
+        assert "R05" in {t["regla"] for t in f["tareas"]}
+    with core.db() as c:
+        core.guardar(c, r, f, "SIRA", "Inicial")
+    assert entorno.post("/api/v1/sesion", json={"clave": core.CLAVE}).status_code == 200
+    assert (
+        entorno.get(ruta + "/audio", headers={"Range": "bytes=0-3"}).content == b"RIFF"
+    )
+    op = {
+        "accion": "transcribir",
+        "transcripcion": "Necesitamos agua.",
+        "revision": 1,
+        "motivo": "Escucha de prueba",
+        "operacion": str(uuid4()),
+    }
+    for _ in range(2):
+        nueva = entorno.post(ruta + "/revisiones", json=op).json()
+        assert nueva["revision"] == 2
+        a = nueva["modelos"]["audio"]
+        assert a["resultado"]["transcripcion"] == original
+        assert (
+            a["revision_texto"] == 2 and a["correccion"]["texto"] == op["transcripcion"]
+        )
+        assert [n["codigo"] for n in nueva["necesidades"]] == ["WATER"]
+        assert all(t["resuelta"] for t in nueva["tareas"] if t["regla"] == "VOZ")
+    assert entorno.get(ruta + "/informe?revision=2").content.startswith(b"%PDF")

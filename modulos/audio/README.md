@@ -17,7 +17,7 @@ grandes de modelos.
 | OpenSLR 73 | Índices TSV, licencia CC BY-SA 4.0 y separación por hablante. | La voz leída no representa reportes espontáneos. Faltan CER y evaluación sistemática de cantidades, ubicaciones y negaciones. |
 | 50 grabaciones controladas | Transcripciones de referencia basadas en guiones. | Consentimiento y revisión auditiva siguen pendientes; no tratarlas como verdad de referencia verificada. |
 | 28 fuentes externas | 14 tienen transcripción pendiente de revisión; 14 aún no están transcritas. ND006, ND009 y ND010 tienen segmentos candidatos. | Los tres segmentos ya se usaron en el prototipo: no son una evaluación externa independiente. Verifica atribución y permisos antes de procesar o publicar. |
-| Polmar | Hay funciones auxiliares para el contrato y comparar resultados. | Polmar no está integrado aquí y todavía no hay una medición de F1 con texto manual frente a ASR. |
+| BETO de Polmar | SIRA analiza transcripciones aptas o revisadas y las distingue del texto escrito. | Falta medir F1 con texto manual frente a ASR. |
 
 Las herramientas preservan estos estados pendientes y bloquean operaciones
 que requieren permisos, atribución, revisión humana o particiones sin fuga.
@@ -67,7 +67,7 @@ incluyen en Git.
   turnos, diarización WavLM, WER y revisión humana de los 50 audios controlados.
 - `notebooks/07_evaluacion_rubricas_bill.ipynb`: recorrido único de auditoría
   B9 para datos reales, métricas WER/CER, conceptos críticos, ruido, contrato
-  de respuesta e integración pendiente con Polmar.
+  de respuesta y evaluación comparativa pendiente con Polmar.
 
 Si ya tienes localmente los manifiestos base y los WAV de las 50 grabaciones y
 las 28 fuentes nuevas, puedes crear los manifiestos combinados:
@@ -175,10 +175,13 @@ más de 30 segundos requieren revisión de los bordes de fragmento. Solo una
 transcripción aceptada se adapta como texto ligado al audio y al reporte;
 las correcciones humanas crean una revisión nueva.
 
-Estas funciones definen el límite del módulo, no una integración desplegada:
-el backend que normaliza audio del navegador y la conexión real con Polmar
-siguen pendientes. Tampoco se ha medido el cambio de F1 de Polmar entre texto
-manual y ASR.
+La aplicación usa `api/voz.py` para normalizar la nota del navegador. El
+trabajador carga `inferencia.py` y llama a Whisper Small con un haz en CPU.
+BETO de Polmar recibe la transcripción apta o corregida como una entrada
+independiente del mensaje escrito. Los resultados del cuaderno con cinco
+haces no miden esta configuración. Sigue pendiente medir el cambio de F1
+entre texto manual y ASR. Las salidas del cuaderno 05 con audio y fragmentos
+de conversaciones se han retirado de la versión compartida.
 
 ## Pruebas
 

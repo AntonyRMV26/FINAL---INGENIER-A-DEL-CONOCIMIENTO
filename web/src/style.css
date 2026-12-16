@@ -593,6 +593,79 @@ form textarea::placeholder,
 .buscar input::placeholder {
   color: #627889;
 }
+.voz {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 15px;
+  border-radius: 12px;
+  background: #f2faf9;
+  border: 1px solid #bddbd6;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.voz .par {
+  flex-wrap: wrap;
+}
+.voz .par b {
+  color: #125c5a;
+}
+.voz summary {
+  cursor: pointer;
+  color: var(--teal);
+  font-size: 13px;
+}
+.opcionesVoz {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.opcionesVoz .sec {
+  flex: 1 1 auto;
+  min-height: 42px;
+  position: relative;
+  cursor: pointer;
+}
+.opcionesVoz input {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.opcionesVoz label:focus-within {
+  outline: 2px solid var(--teal);
+}
+.grabando {
+  color: #a43136;
+  font-variant-numeric: tabular-nums;
+}
+.voz .consentir {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.voz .consentir input {
+  flex: none;
+  margin: 0;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--teal);
+}
+audio {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+}
+.reporte form,
+.reporte section {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
 .adjunto {
   display: flex;
   position: relative;

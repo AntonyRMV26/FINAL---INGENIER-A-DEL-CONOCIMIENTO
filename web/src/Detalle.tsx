@@ -13,7 +13,65 @@ import {
   nombre,
   estados,
   errorDe,
+  transcripcion,
 } from "./datos";
+
+function Escucha({ f }: { f: Ficha }) {
+  const a = f.modelos.audio;
+  const res = a.resultado;
+  const texto = a.analisis?.resultado;
+  return (
+    <div className="voz">
+      <div className="par">
+        <b>Nota de voz</b>
+        <small>
+          Whisper Small{" "}
+          {res?.duracion_s && "· " + res.duracion_s.toFixed(1) + " s"}
+        </small>
+      </div>
+      <audio
+        controls
+        preload="none"
+        aria-label="Escuchar nota de voz"
+        src={ruta + "/incidentes/" + f.id + "/audio"}
+      />
+      {a.correccion && (
+        <small>
+          Revisión {a.revision_texto} · {a.correccion.autor} ·{" "}
+          {a.correccion.motivo}
+        </small>
+      )}
+      {!a.correccion && a.estado !== "OK" && (
+        <strong className="aviso">
+          {a.avisos.includes("SIN_VOZ")
+            ? "Sin voz detectable"
+            : "Pendiente de escucha. Se excluyó del análisis automático de texto."}
+        </strong>
+      )}
+      {transcripcion(f) && <p>“{transcripcion(f)}”</p>}
+      {a.correccion && (
+        <details>
+          <summary>Transcripción automática · {a.estado}</summary>
+          <p>{res?.transcripcion || "Sin texto automático"}</p>
+        </details>
+      )}
+      {a.analisis && (
+        <b>BETO sobre voz · {texto?.urgencia || a.analisis.estado}</b>
+      )}
+      {texto?.necesidades?.map((n, i) => (
+        <div key={i}>
+          {n.codigo} · {n.intencion} <small>“{n.fragmento}”</small>
+        </div>
+      ))}
+      {res?.urgencia_experimental && (
+        <small>
+          TF-IDF experimental sobre la transcripción original ·{" "}
+          {res.urgencia_experimental}. Sin efecto en la prioridad.
+        </small>
+      )}
+    </div>
+  );
+}
 
 const nombres: Record<string, string> = {
   U: "Urgencia",
@@ -188,6 +246,29 @@ export default function Detalle({
                 El plazo usa la hora real del turno. La lluvia corresponde al
                 escenario histórico.
               </small>
+            </>
+          )}
+          {op.accion === "transcribir" && f && (
+            <>
+              <audio
+                controls
+                aria-label="Escuchar nota de voz"
+                src={ruta + url + "/audio"}
+              />
+              <label>
+                Transcripción revisada
+                <textarea
+                  name="transcripcion"
+                  required
+                  rows={5}
+                  maxLength={4000}
+                  defaultValue={transcripcion(f)}
+                />
+              </label>
+              <p>
+                BETO analizará esta versión. Se conservarán el audio, la
+                transcripción original y las decisiones del operador.
+              </p>
             </>
           )}
           {op.accion === "corregir" && (
@@ -399,12 +480,16 @@ export default function Detalle({
                   ? f.meta.lat + ", " + f.meta.lon
                   : "Sin punto en el mapa"}
               </small>
+              {f.audio && <Escucha f={f} />}
               {f.foto && (
                 <img src={ruta + url + "/foto"} alt="Fotografía enviada" />
               )}
               <div className="acciones">
                 {activo(f) && (
                   <>
+                    {f.audio &&
+                      !mod.audio.avisos.includes("SIN_VOZ") &&
+                      accion("Revisar transcripción", "transcribir")}
                     {accion("Corregir evaluación", "corregir")}
                     {accion("Editar ubicación", "ubicar")}
                     {candidatos.length > 0 && accion("Unir fichas", "vincular")}
@@ -469,7 +554,14 @@ export default function Detalle({
                     " mm en 6 h · Histórico, sin efecto en prioridad"
                   : "Sin cobertura para este reporte"}
               </p>
-              <p>Audio · Pendiente de integración</p>
+              <p>
+                Audio ·{" "}
+                {f.audio
+                  ? mod.audio.correccion
+                    ? "Revisado por el operador"
+                    : mod.audio.estado
+                  : "Sin nota de voz"}
+              </p>
             </section>
             <section>
               <div className="par">
@@ -584,6 +676,7 @@ export default function Detalle({
                   {folio(x)} · {nombre(x)}
                 </h3>
                 <p>{x.meta.texto}</p>
+                {x.audio && <Escucha f={x} />}
                 {x.foto && (
                   <img
                     alt="Evidencia vinculada"

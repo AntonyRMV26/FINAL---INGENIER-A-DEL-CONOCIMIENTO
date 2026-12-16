@@ -175,7 +175,8 @@ class ContratoAudioTests(unittest.TestCase):
         )
         self.assertEqual(corrected["entrada_id"], "E-16-t2")
         self.assertEqual(corrected["entrada_audio_id"], "E-16")
-        self.assertEqual(corrected["origen"], "CORRECCION_HUMANA")
+        self.assertEqual(corrected["origen"], "TRANSCRIPCION")
+        self.assertTrue(corrected["revision_humana"])
 
     def test_invalid_contract_fields_raise_explicit_error(self) -> None:
         with self.assertRaisesRegex(ValueError, "idioma"):

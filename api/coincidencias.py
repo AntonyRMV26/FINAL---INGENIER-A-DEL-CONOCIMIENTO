@@ -33,8 +33,12 @@ def similitud(a, b, metros, minutos):
 def sugerir(c, uid):
     filas = c.execute(
         """
-        SELECT b.id,b.numero,b.revision,b.ficha->>'situacion' as situacion,b.meta->>'referencia' AS lugar, a.meta->>'texto' AS original,
-            b.meta->>'texto' AS otro, ST_Distance(a.punto,b.punto) AS metros,
+        SELECT b.id,b.numero,b.revision,b.ficha->>'situacion' as situacion,b.meta->>'referencia' AS lugar,
+            concat_ws(' ', a.meta->>'texto', coalesce(a.ficha#>>'{modelos,audio,correccion,texto}',
+              CASE WHEN a.ficha#>>'{modelos,audio,estado}'='OK' THEN a.ficha#>>'{modelos,audio,resultado,transcripcion}' END)) AS original,
+            concat_ws(' ', b.meta->>'texto', coalesce(b.ficha#>>'{modelos,audio,correccion,texto}',
+              CASE WHEN b.ficha#>>'{modelos,audio,estado}'='OK' THEN b.ficha#>>'{modelos,audio,resultado,transcripcion}' END)) AS otro,
+            ST_Distance(a.punto,b.punto) AS metros,
             abs(extract(epoch FROM (
             coalesce((a.meta->>'hora')::timestamptz,a.recibido) -
             coalesce((b.meta->>'hora')::timestamptz,b.recibido))))::float/60 AS minutos,

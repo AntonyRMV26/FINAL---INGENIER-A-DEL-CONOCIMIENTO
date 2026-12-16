@@ -7,6 +7,8 @@ cls/
 /modulos/audio/resultados/
 /modulos/*/artefactos/
 !/modulos/audio/artefactos/
+/modulos/audio/artefactos/*
+/modulos/audio/*.ipynb
 /modulos/*/checkpoints/
 /modulos/imagen/productos_entrenamiento/
 /modulos/imagen/imagen-v*.zip

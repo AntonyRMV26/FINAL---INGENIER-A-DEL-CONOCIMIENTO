@@ -1,0 +1,7 @@
+torch==2.11.0+cpu
+soundfile==0.14.0
+scikit-learn==1.9.1
+joblib==1.6.0
+transformers==5.27.1
+jiwer==4.0.0
+num2words==0.5.14

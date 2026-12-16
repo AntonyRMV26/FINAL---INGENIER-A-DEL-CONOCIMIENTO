@@ -1,8 +1,14 @@
 """Prepara copias de entrega locales con una selección explícita de archivos."""
 
-from pathlib import Path
-import zipfile
 import os
+import sys
+import zipfile
+from pathlib import Path
+
+permitidos = {
+    Path("modulos/audio/artefactos/model_info.json"),
+    Path("modulos/audio/artefactos/urgencia_tfidf_53_provisional.joblib"),
+}
 
 raiz = Path(__file__).resolve().parents[1]
 os.chdir(raiz)
@@ -15,7 +21,7 @@ def paquete(nombre, fuentes):
     with zipfile.ZipFile(salida, "w", zipfile.ZIP_DEFLATED) as z:
         for origen, ruta in fuentes:
             assert origen.is_file() and not origen.is_symlink(), origen
-            assert not set(origen.parts) & {
+            assert origen in permitidos or not set(origen.parts) & {
                 ".env",
                 "artefactos",
                 "datos",
@@ -32,7 +38,7 @@ def paquete(nombre, fuentes):
 
 
 # Los materiales académicos solo se empaquetan si existen en esta copia.
-if (destino / "main.tex").is_file():
+if "--solo-app" not in sys.argv and (destino / "main.tex").is_file():
     paquete(
         "SIRA-Overleaf.zip",
         [(destino / n, n) for n in ("main.tex", "panel.png", "api.png")],
@@ -63,6 +69,7 @@ archivos = [
         "README.md",
         "Iniciar SIRA.cmd",
         "Enlace de defensa.cmd",
+        "Cerrar enlace.cmd",
     )
 ]
 for g in (
@@ -71,6 +78,7 @@ for g in (
     "api/requirements.txt",
     "infra/*.py",
     "infra/*.yaml",
+    "infra/publico.conf",
     "infra/rol.sh",
     "web/*.json",
     "web/*.ts",
@@ -92,10 +100,13 @@ for g in (
     "modulos/*/entrenamiento.ipynb",
     "modulos/*/ejemplos/*.json",
     "modulos/texto/evaluar_audio.py",
+    "modulos/audio/src/*.py",
+    "modulos/audio/tests/test*.py",
     "modulos/imagen/ejemplos/patron.png",
     "modulos/imagen/ejemplos/danada.jpg",
     "modulos/serie_temporal/Resultados_SIRA_serie_temporal.pdf",
 ):
     archivos.extend(sorted(raiz.glob(g)))
 archivos = [p.relative_to(raiz) if p.is_absolute() else p for p in archivos]
-paquete("SIRA-proyecto.zip", [(x, x.as_posix()) for x in archivos])
+archivos.extend(sorted(permitidos))
+paquete("SIRA-aplicacion.zip", [(x, x.as_posix()) for x in archivos])

@@ -52,6 +52,9 @@ def configurar():
 def restaurar(nombre):
     base = RAIZ / "modulos" / nombre
     m = json.loads((base / "manifest.json").read_bytes())
+    if nombre == "audio":
+        restaurar_voz(m)
+        return
     paquete = m["paquete"]
     destino = base / "artefactos"
     archivos = set(m["archivos"])
@@ -95,6 +98,34 @@ def restaurar(nombre):
         recibo.write_text(json.dumps(firma), encoding="utf8")
 
 
+def restaurar_voz(m):
+    """Restauración en el anfitrión. El trabajador no descarga pesos."""
+    carpeta = RAIZ / ".sira/whisper-small"
+    carpeta.mkdir(exist_ok=True, parents=True)
+    for nombre, firma in m["pesos"]["sha256"].items():
+        if Path(nombre).name != nombre or nombre in (".", ".."):
+            raise ValueError("Nombre de peso incompatible")
+        ruta = carpeta / nombre
+        if ruta.exists():
+            with ruta.open("rb") as f:
+                if hashlib.file_digest(f, "sha256").hexdigest() == firma:
+                    continue
+        print("Restaurando Whisper Small ·", nombre, flush=True)
+        with tempfile.TemporaryDirectory(dir=carpeta) as temporal:
+            archivo = Path(temporal) / nombre
+            with (
+                urllib.request.urlopen(
+                    m["pesos"]["url"] + nombre + "?download=true", timeout=120
+                ) as r,
+                archivo.open("wb") as destino,
+            ):
+                shutil.copyfileobj(r, destino, 1024 * 1024)
+            with archivo.open("rb") as f:
+                if hashlib.file_digest(f, "sha256").hexdigest() != firma:
+                    raise ValueError("Fallo de integridad en Whisper · " + nombre)
+            archivo.replace(ruta)
+
+
 def peticion(url, datos=None):
     data = json.dumps(datos).encode() if datos is not None else None
     req = urllib.request.Request(
@@ -109,15 +140,33 @@ def iniciar(abrir=True, compilar=False):
     if not shutil.which("docker"):
         raise RuntimeError("Instala Docker Desktop con WSL 2")
     if subprocess.run(
-        ["docker", "info"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+        ["docker", "info"],
+        check=False,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
     ).returncode:
         docker("desktop", "start", "--timeout", "120")
-    for nombre in ["serie_temporal", "imagen", "texto"]:
+    for nombre in ["serie_temporal", "imagen", "texto", "audio"]:
         restaurar(nombre)
-    docker("compose", "up", "-d", *(["--build"] if compilar else []))
+    # No iniciar un túnel nuevo al abrir solo el panel.
+    docker(
+        "compose",
+        "-f",
+        "compose.yaml",
+        "-f",
+        "infra/defensa.yaml",
+        "up",
+        "-d",
+        *(["--build"] if compilar else []),
+        "api",
+        "worker",
+    )
     for _ in range(75):
         try:
-            if peticion("salud")["worker"]:
+            salud = peticion("salud")
+            if "modelos" not in salud and not compilar:
+                return iniciar(abrir, compilar=True)
+            if salud.get("modelos"):
                 break
         except OSError:
             pass
@@ -131,8 +180,12 @@ def iniciar(abrir=True, compilar=False):
 
 
 if __name__ == "__main__":
-    if "--detener" in sys.argv:
-        docker("compose", "stop")
+    from enlace import COMPOSE, cerrar, publicar
+
+    if "--cerrar-enlace" in sys.argv:
+        cerrar()
+    elif "--detener" in sys.argv:
+        docker(*COMPOSE[1:], "stop")
     else:
         iniciar("--sin-navegador" not in sys.argv, "--compilar" in sys.argv)
         if "--defensa" in sys.argv:
@@ -145,17 +198,4 @@ if __name__ == "__main__":
                 ).strip()
                 == "PUBLICAR"
             ):
-                print(
-                    "Para cerrar el enlace usa Ctrl+C. La aplicación local seguirá funcionando."
-                )
-                docker(
-                    "compose",
-                    "-f",
-                    "compose.yaml",
-                    "-f",
-                    "infra/defensa.yaml",
-                    "run",
-                    "--rm",
-                    "--no-deps",
-                    "enlace",
-                )
+                publicar("--sin-navegador" not in sys.argv)
