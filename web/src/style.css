@@ -542,6 +542,37 @@ footer {
   display: none;
 }
 .ingreso,
+.accesoPanel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.miPanel {
+  background: #f3faf9;
+  padding: 18px;
+  border: 1px solid #bddbd6;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.miPanel .par {
+  flex-wrap: wrap;
+}
+.miPanel h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #125c5a;
+}
+.miPanel > div + div {
+  border-top: 1px solid #d4e6e4;
+  padding-top: 12px;
+}
+.miPanel p {
+  margin-top: 4px;
+  font-size: 14px;
+}
 .reporte {
   max-width: 630px;
   margin: 0 auto;

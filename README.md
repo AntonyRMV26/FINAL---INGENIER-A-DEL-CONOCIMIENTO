@@ -22,6 +22,8 @@ La aplicación se sirve en la dirección local de la laptop. La cartografía de 
 
 ## Ensayo de defensa
 
+El botón **Volver al panel de operador** abre la sesión local de la laptop anfitriona. Desde otro dispositivo, conserva la pestaña del comprobante y pulsa **Ver panel de mi reporte** al terminar el análisis. El resumen usa la primera revisión y muestra únicamente los resultados de ese envío. Al crear otro reporte se sustituye el acuse de la pestaña.
+
 1. Comprueba los modelos en **Análisis**. Selecciona **Revisión inmediata** y abre un marcador rojo. Explica la regla R01 y los factores pendientes.
 2. Abre **Nuevo reporte**. Graba «Ya recibimos agua. Falta alojamiento». Escribe «Necesitamos alimentos». Marca un punto de Huancayo y adjunta una foto autorizada. Para ensayar la carga de imágenes sirve el patrón sintético de `modulos/imagen/ejemplos/patron.png`.
 3. Vuelve al panel, filtra por **Con nota de voz** o busca el folio del acuse. Escucha el audio, contrasta el agua recibida con el alojamiento solicitado y revisa la transcripción. Registra un motivo y compara el PDF original con el de la nueva revisión.

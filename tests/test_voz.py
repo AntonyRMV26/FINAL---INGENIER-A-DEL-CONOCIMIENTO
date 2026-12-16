@@ -160,3 +160,13 @@ def test_voz_y_revision(entorno, monkeypatch, duracion):  # noqa: F811
         assert [n["codigo"] for n in nueva["necesidades"]] == ["WATER"]
         assert all(t["resuelta"] for t in nueva["tareas"] if t["regla"] == "VOZ")
     assert entorno.get(ruta + "/informe?revision=2").content.startswith(b"%PDF")
+    entorno.delete("/api/v1/sesion")
+    consulta = resp.json()["consulta"]
+    assert entorno.get(consulta).status_code == 403
+    otro = enviar(entorno, wav()).json()["acuse"]
+    assert entorno.get(consulta, headers={"X-Acuse": otro}).status_code == 403
+    datos = entorno.get(consulta, headers={"X-Acuse": resp.json()["acuse"]}).json()
+    assert datos["resumen"]["transcripcion"] == original
+    assert datos["resumen"]["prioridad"] == f["prioridad"]["nivel"]
+    assert "Escucha de prueba" not in json.dumps(datos)
+    assert not {"historial", "fuentes", "modelos", "autor"} & datos["resumen"].keys()

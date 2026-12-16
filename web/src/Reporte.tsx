@@ -1,11 +1,127 @@
 import { useEffect, useRef, useState, FormEvent } from "react";
-import { ArrowLeft, CheckCircle2, Send, ImagePlus, MapPin } from "lucide-react";
-import { api, errorDe, Punto } from "./datos";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Send,
+  ImagePlus,
+  MapPin,
+  LayoutDashboard,
+  Mic,
+  MessageSquare,
+  CloudRain,
+  ImageIcon,
+} from "lucide-react";
+import { api, errorDe, Punto, niveles } from "./datos";
 import Mapa from "./Mapa";
 import NotaVoz from "./NotaVoz";
 
 type Acuse = { id: string; numero?: number; acuse: string; conVoz?: boolean };
+type Resumen = {
+  prioridad: string;
+  peligro: boolean;
+  solicitudes: string[];
+  texto: string | null;
+  voz: string | null;
+  transcripcion: string | null;
+  dano: string | null;
+  lluvia: number | null;
+};
+type Consulta = {
+  estado: string;
+  modalidades: Record<string, string>;
+  resumen: Resumen | null;
+};
+const local = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+
+function MiPanel({ datos }: { datos: Consulta }) {
+  const r = datos.resumen;
+  if (!r) return null;
+  return (
+    <div className="miPanel grid gap-4" id="mi-panel">
+      <div className="par">
+        <h2>Mi reporte</h2>
+        <span className={"badge " + r.prioridad}>
+          {r.prioridad} · {niveles[r.prioridad]}
+        </span>
+      </div>
+      <small>
+        Resultados automáticos del envío original. La prioridad indica el orden
+        de revisión en la simulación.
+      </small>
+      {r.peligro && (
+        <b className="aviso">Se detectó una posible situación de peligro.</b>
+      )}
+      <div>
+        <b>Solicitudes detectadas</b>
+        <p>
+          {r.solicitudes.join(", ") ||
+            "Sin solicitudes claras. Requiere revisión."}
+        </p>
+      </div>
+      <div>
+        <h3>
+          <MessageSquare />
+          Mensaje escrito
+        </h3>
+        <p>
+          {r.texto
+            ? "Urgencia estimada · " + r.texto
+            : datos.modalidades.texto === "SIN_DATOS"
+              ? "Sin mensaje escrito"
+              : "Pendiente de revisión"}
+        </p>
+      </div>
+      <div>
+        <h3>
+          <Mic />
+          Nota de voz
+        </h3>
+        {r.transcripcion && <p>“{r.transcripcion}”</p>}
+        <p>
+          {r.voz
+            ? "Urgencia estimada · " + r.voz
+            : datos.modalidades.audio === "SIN_DATOS"
+              ? "Sin voz analizable"
+              : "Pendiente de revisión"}
+        </p>
+      </div>
+      <div>
+        <h3>
+          <ImageIcon />
+          Fotografía
+        </h3>
+        <p>
+          {r.dano
+            ? "Daño estimado · " + r.dano.replaceAll("_", " ")
+            : datos.modalidades.imagen === "SIN_DATOS"
+              ? "Sin fotografía"
+              : "Pendiente de revisión"}
+        </p>
+        {r.dano && (
+          <small>
+            La clasificación no verifica la autenticidad de la imagen.
+          </small>
+        )}
+      </div>
+      <div>
+        <h3>
+          <CloudRain />
+          Lluvia histórica
+        </h3>
+        <p>
+          {r.lluvia == null
+            ? "Sin datos para la ubicación indicada"
+            : r.lluvia.toFixed(2).replace(".", ",") +
+              " mm en 6 h · Sin efecto en la prioridad"}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 export default function Reporte({ operador }: { operador: boolean }) {
+  const [consulta, actualizar] = useState<Consulta>();
+  const [abierto, mostrar] = useState(false);
   const [punto, marcar] = useState<Punto>(),
     [foto, imagen] = useState<File>();
   const [audio, voz] = useState<File>();
@@ -27,14 +143,12 @@ export default function Reporte({ operador }: { operador: boolean }) {
       t: number;
     async function leer() {
       try {
-        const r = await api<{
-          estado: string;
-          modalidades: Record<string, string>;
-        }>("/reportes/" + recibo!.id, {
+        const r = await api<Consulta>("/reportes/" + recibo!.id, {
           headers: { "X-Acuse": recibo!.acuse },
         });
         if (cancelado) return;
         cambiar(r.estado);
+        actualizar(r);
         resultadoVoz(r.modalidades.audio || "");
         error("");
         if (["RECIBIDO", "PROCESANDO"].includes(r.estado))
@@ -94,6 +208,8 @@ export default function Reporte({ operador }: { operador: boolean }) {
     }
   }
   function limpiar() {
+    mostrar(false);
+    actualizar(undefined);
     anotado(false);
     cambiarNota("");
     notaId.current = crypto.randomUUID();
@@ -109,12 +225,18 @@ export default function Reporte({ operador }: { operador: boolean }) {
   }
   return (
     <main className="reporte">
-      {operador && (
-        <a className="link" href="/">
+      <div className="accesoPanel">
+        <a
+          className="link"
+          href={local ? "/" : "http://127.0.0.1:8000/"}
+          target={local ? undefined : "_blank"}
+          rel="noreferrer"
+        >
           <ArrowLeft />
-          Volver al panel
+          {operador ? "Volver al panel" : "Volver al panel de operador"}
         </a>
-      )}
+        {!local && <small>Solo en la laptop que ejecuta SIRA</small>}
+      </div>
       {recibo ? (
         <section className="caja p-7 grid gap-5">
           <CheckCircle2 className="check" />
@@ -141,6 +263,21 @@ export default function Reporte({ operador }: { operador: boolean }) {
           )}
           {estado === "PROCESANDO" && recibo.conVoz && (
             <p>Estamos analizando la grabación. Puede tardar unos segundos.</p>
+          )}
+          {consulta?.resumen && (
+            <>
+              <button
+                type="button"
+                className="principal"
+                onClick={() => mostrar(!abierto)}
+                aria-expanded={abierto}
+                aria-controls="mi-panel"
+              >
+                <LayoutDashboard />
+                {abierto ? "Ocultar resultados" : "Ver panel de mi reporte"}
+              </button>
+              {abierto && <MiPanel datos={consulta} />}
+            </>
           )}
           <p>El envío pertenece a una simulación y no moviliza ayuda.</p>
           {["LISTO", "PARCIAL"].includes(estado) && !enviado && (
@@ -179,7 +316,10 @@ export default function Reporte({ operador }: { operador: boolean }) {
             </form>
           )}
           {enviado && <strong>El operador recibió la aclaración.</strong>}
-          <button onClick={limpiar} className="principal">
+          <button
+            onClick={limpiar}
+            className={consulta?.resumen ? "sec" : "principal"}
+          >
             Crear otro reporte
           </button>
         </section>

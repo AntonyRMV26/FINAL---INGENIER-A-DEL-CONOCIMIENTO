@@ -282,6 +282,28 @@ def registrar(
     }
 
 
+def resumen_inicial(ficha):
+    """Solo datos automáticos del envío original. No incluir otras fuentes ni revisiones."""
+    if not ficha:
+        return None
+    modelos = ficha["modelos"]
+    voz = modelos["audio"]
+    texto = modelos["texto"].get("resultado") or {}
+    hablado = (voz.get("analisis") or {}).get("resultado") or {}
+    imagen = modelos["imagen"].get("resultado") or {}
+    lluvia = modelos["serie_temporal"].get("resultado") or {}
+    return {
+        "prioridad": ficha["prioridad"]["nivel"],
+        "peligro": ficha["prioridad"]["peligro"],
+        "solicitudes": [n["nombre"] for n in ficha["necesidades"]],
+        "texto": texto.get("urgencia"),
+        "voz": hablado.get("urgencia"),
+        "transcripcion": (voz.get("resultado") or {}).get("transcripcion"),
+        "dano": imagen.get("severidad"),
+        "lluvia": lluvia.get("acumulado_mm"),
+    }
+
+
 @api.get("/reportes/{uid}")
 def consultar(uid: UUID, request: Request, x_acuse: str = Header("")):
     if not identificar(request) and not hmac.compare_digest(
@@ -290,7 +312,9 @@ def consultar(uid: UUID, request: Request, x_acuse: str = Header("")):
         raise HTTPException(403, "Se necesita el acuse de este reporte")
     with db() as c:
         r = c.execute(
-            "SELECT estado,revision,ficha FROM reportes WHERE id=%s", (uid,)
+            """SELECT r.estado,r.revision,h.ficha FROM reportes r
+            LEFT JOIN historial h ON h.id=r.id AND h.revision=1 WHERE r.id=%s""",
+            (uid,),
         ).fetchone()
         if not r:
             raise HTTPException(404, "Reporte desconocido")
@@ -299,6 +323,7 @@ def consultar(uid: UUID, request: Request, x_acuse: str = Header("")):
             **r,
             "id": uid,
             "modalidades": {k: v["estado"] for k, v in f.get("modelos", {}).items()},
+            "resumen": resumen_inicial(f),
         }
 
 
