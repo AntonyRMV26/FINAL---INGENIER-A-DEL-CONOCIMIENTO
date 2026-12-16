@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Procedencia y permisos del corpus SIRA",
+  "description": "Un registro por audio original. Los campos sin evidencia deben permanecer en PENDIENTE; no inferir consentimiento, hablante ni licencia.",
+  "type": "object",
+  "required": [
+    "id_fuente",
+    "tipo_corpus",
+    "archivo_wav",
+    "grupo_fuente",
+    "hablante_seudonimo",
+    "familia_guion",
+    "particion_final",
+    "consentimiento_entrenamiento",
+    "consentimiento_demo_publica",
+    "dispositivo",
+    "condiciones_acusticas",
+    "estado_revision_humana",
+    "licencia_fuente",
+    "url_ficha",
+    "atribucion_fuente",
+    "estado_licencia",
+    "estado_atribucion"
+  ],
+  "properties": {
+    "id_fuente": {
+      "type": "string",
+      "minLength": 1
+    },
+    "tipo_corpus": {
+      "enum": [
+        "guion_controlado",
+        "corpus_desastres",
+        "openslr73"
+      ]
+    },
+    "archivo_wav": {
+      "type": "string",
+      "minLength": 1
+    },
+    "grupo_fuente": {
+      "type": "string",
+      "minLength": 1
+    },
+    "hablante_seudonimo": {
+      "type": "string",
+      "description": "ID pseudónimo; nunca nombre real."
+    },
+    "familia_guion": {
+      "type": "string"
+    },
+    "particion_final": {
+      "enum": [
+        "train",
+        "validation",
+        "test",
+        "PENDIENTE"
+      ]
+    },
+    "consentimiento_entrenamiento": {
+      "enum": [
+        "AUTORIZADO",
+        "RECHAZADO",
+        "PENDIENTE",
+        "NO_APLICA"
+      ]
+    },
+    "consentimiento_demo_publica": {
+      "enum": [
+        "AUTORIZADO",
+        "RECHAZADO",
+        "PENDIENTE",
+        "NO_APLICA"
+      ]
+    },
+    "dispositivo": {
+      "type": "string"
+    },
+    "distancia_microfono_cm": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        },
+        {
+          "const": ""
+        }
+      ]
+    },
+    "condiciones_acusticas": {
+      "type": "string",
+      "description": "Describir canal y entorno; no completar por inferencia."
+    },
+    "referencia_audio_limpio": {
+      "type": "string",
+      "description": "ID o ruta del audio limpio del que deriva una variante."
+    },
+    "origen_ruido": {
+      "type": "string"
+    },
+    "nivel_ruido_snr_db": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "const": ""
+        }
+      ]
+    },
+    "licencia_ruido": {
+      "type": "string"
+    },
+    "estado_revision_humana": {
+      "enum": [
+        "PENDIENTE",
+        "REVISADO",
+        "RECHAZADO"
+      ]
+    },
+    "revisor_seudonimo": {
+      "type": "string"
+    },
+    "fecha_revision": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date"
+        },
+        {
+          "const": ""
+        }
+      ]
+    },
+    "licencia_fuente": {
+      "type": "string"
+    },
+    "url_ficha": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uri"
+        },
+        {
+          "const": ""
+        }
+      ]
+    },
+    "atribucion_fuente": {
+      "type": "string"
+    },
+    "estado_atribucion": {
+      "enum": [
+        "verificada",
+        "pendiente",
+        "no_aplica"
+      ]
+    },
+    "estado_licencia": {
+      "enum": [
+        "verificada",
+        "pendiente_verificar",
+        "no_aplica"
+      ]
+    }
+  },
+  "additionalProperties": true
+}

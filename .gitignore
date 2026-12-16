@@ -2,6 +2,9 @@ cls/
 
 # Datos, pesos y resultados locales de los cuatro módulos
 /modulos/*/datos/
+/modulos/audio/data/
+/modulos/audio/modelos/
+/modulos/audio/resultados/
 /modulos/*/artefactos/
 !/modulos/audio/artefactos/
 /modulos/*/checkpoints/
